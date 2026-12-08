@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "instrument serif",
+        "createdAt": "2026-12-05T10:54:05.165Z",
+        "reason": "user confirmed: selected Cymatic Orb option specifying Instrument Serif + Manrope + JetBrains Mono"
+      }
+    ]
+  }
+}

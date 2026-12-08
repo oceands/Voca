@@ -1,0 +1,64 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Voca",
+  "version": "0.1.0",
+  "identifier": "com.voca.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Voca",
+        "width": 1140,
+        "height": 760,
+        "minWidth": 880,
+        "minHeight": 600,
+        "backgroundColor": "#0B0C0F",
+        "resizable": true
+      },
+      {
+        "label": "pill",
+        "url": "pill.html",
+        "title": "Voca Dictation Pill",
+        "width": 220,
+        "height": 64,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "resizable": false,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "resources": [
+      "resources/**/*"
+    ],
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico",
+      "icons/icon.icns"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/OWNER/voca/releases/latest/download/latest.json"
+      ],
+      "pubkey": ""
+    }
+  }
+}

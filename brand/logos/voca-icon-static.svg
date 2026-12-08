@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Voca desktop app static Acoustic Blossom icon">
+  <title>Voca — Acoustic Blossom (Static App Icon)</title>
+  <defs>
+    <linearGradient id="voca-squircle-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#151720" />
+      <stop offset="100%" stop-color="#0B0C0F" />
+    </linearGradient>
+    <linearGradient id="voca-squircle-rim" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="rgba(248, 249, 250, 0.16)" />
+      <stop offset="100%" stop-color="rgba(248, 249, 250, 0.04)" />
+    </linearGradient>
+    <linearGradient id="voca-orb-primary" x1="12%" y1="10%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#00F0CE" />
+      <stop offset="56%" stop-color="#00D4B4" />
+      <stop offset="100%" stop-color="#FF4D79" />
+    </linearGradient>
+    <radialGradient id="voca-orb-sheen" cx="38%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26" />
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+    <mask id="voca-blossom-cutout">
+      <rect x="0" y="0" width="128" height="128" fill="#FFFFFF" />
+      <path d="M 64 35 C 67 52 76 61 93 64 C 76 67 67 76 64 93 C 61 76 52 67 35 64 C 52 61 61 52 64 35 Z" fill="#000000" />
+    </mask>
+  </defs>
+
+  <!-- Desktop App Squircle Container -->
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#voca-squircle-bg)" />
+  <rect x="6.5" y="6.5" width="115" height="115" rx="27.5" fill="none" stroke="url(#voca-squircle-rim)" stroke-width="1" />
+
+  <!-- Single Unified Orb Masked by Acoustic Blossom -->
+  <g mask="url(#voca-blossom-cutout)">
+    <path d="M 64 21 C 89 21 107 37 107 62 C 107 85 88 106 64 106 C 40 106 21 85 21 62 C 21 37 39 21 64 21 Z"
+          fill="url(#voca-orb-primary)" />
+    <circle cx="64" cy="64" r="46" fill="url(#voca-orb-sheen)" />
+  </g>
+
+  <!-- Etched Glass Edge Sheen -->
+  <path d="M 64 35 C 67 52 76 61 93 64 C 76 67 67 76 64 93 C 61 76 52 67 35 64 C 52 61 61 52 64 35 Z"
+        fill="none" stroke="rgba(248, 249, 250, 0.22)" stroke-width="0.9" />
+
+  <!-- Central Resonant Vocal Pearl -->
+  <circle cx="64" cy="64" r="5.8" fill="#F8F9FA" />
+</svg>

@@ -1,0 +1,106 @@
+Voca — Third-Party Software & Model Notices
+==============================================
+
+Voca is built on the following open-source libraries, system bindings, and
+locally executed speech recognition models. We gratefully acknowledge their
+authors and maintainers.
+
+
+1. Desktop Application Framework & Frontend Libraries
+---------------------------------------------------
+
+* Tauri (`tauri`, `tauri-build`, `tauri-plugin-autostart`, `tauri-plugin-log`,
+  `tauri-plugin-opener`, `tauri-plugin-single-instance`, `tauri-plugin-updater`)
+  License: MIT OR Apache-2.0
+  Source:  https://github.com/tauri-apps/tauri
+
+* tauri-nspanel (macOS floating NSPanel integration)
+  License: MIT OR Apache-2.0
+  Source:  https://github.com/ahkohd/tauri-nspanel
+
+* React & React DOM
+  License: MIT
+  Source:  https://github.com/facebook/react
+
+* Vite & @vitejs/plugin-react
+  License: MIT
+  Source:  https://github.com/vitejs/vite
+
+* Tailwind CSS & @tailwindcss/vite
+  License: MIT
+  Source:  https://github.com/tailwindlabs/tailwindcss
+
+* Lucide React Icons
+  License: ISC
+  Source:  https://github.com/lucide-icons/lucide
+
+
+2. Rust Core, Audio, Input & Native Bindings
+--------------------------------------------
+
+* transcribe-cpp (GGML / ONNX / Whisper / Audio-LLM C++ & Rust bindings)
+  and upstream ggml / llama.cpp / whisper.cpp components
+  License: MIT / Apache-2.0
+  Source:  https://github.com/ggml-org/ggml
+
+* handy-keys (cross-platform global hotkey & low-level keyboard listener)
+  License: MIT OR Apache-2.0
+  Source:  https://github.com/cjpais/handy-keys
+
+* cpal (Cross-Platform Audio Library)
+  License: Apache-2.0
+  Source:  https://github.com/RustAudio/cpal
+
+* rodio (audio playback for dictation chimes and saved recordings)
+  License: MIT OR Apache-2.0
+  Source:  https://github.com/RustAudio/rodio
+
+* rubato (high-quality sample-rate conversion)
+  License: MIT
+  Source:  https://github.com/HEnquist/rubato
+
+* hound (WAV encoding & decoding)
+  License: Apache-2.0
+  Source:  https://github.com/ruuda/hound
+
+* rusqlite (bundled SQLite storage)
+  License: MIT
+  Source:  https://github.com/rusqlite/rusqlite
+
+* reqwest, tokio, serde, serde_json, futures-util, chrono, uuid, log, regex, strsim
+  License: MIT OR Apache-2.0
+
+* arboard & enigo (clipboard and keystroke automation)
+  License: MIT OR Apache-2.0 (arboard) / MIT (enigo)
+
+* windows-rs & webview2-com (Windows Win32 & WebView2 bindings)
+  License: MIT OR Apache-2.0
+  Source:  https://github.com/microsoft/windows-rs
+
+* objc2, objc2-foundation, objc2-app-kit (macOS Objective-C & AppKit bindings)
+  License: MIT
+  Source:  https://github.com/madsmtm/objc2
+
+
+3. Bundled & Downloadable Speech Recognition / VAD Models
+---------------------------------------------------------
+
+The bundled VAD weights and optional downloadable ASR models in
+`models-registry.json` retain their respective upstream licenses:
+
+* Silero VAD v6.2 (bundled for voice activity detection)
+  License: MIT
+  Copyright (c) Silero Team
+
+* Whisper Small, Moonshine Streaming (Tiny / Small / Medium),
+  Whisper Large v3 Turbo, GigaAM v4 E2E-RNN-T
+  License: MIT
+
+* Qwen3-ASR (0.6B / 1.7B), Whisper Medium, Whisper Large v3,
+  Voxtral Mini (3B / 4B Realtime), Cohere Transcribe,
+  Cohere Transcribe Arabic (07-2026), Granite Speech (5.0 470M / 4.1 2B)
+  License: Apache-2.0
+
+* Parakeet (Ultra / TDT 0.6B v2 / TDT 0.6B v3 / TDT-CTC 110M) &
+  Canary (180M Flash / 1B v2)
+  License: CC-BY-4.0 (Creative Commons Attribution 4.0 International)

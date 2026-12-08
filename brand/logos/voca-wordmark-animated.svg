@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 128" width="340" height="128" role="img" aria-label="Voca animated wordmark">
+  <title>Voca — Acoustic Blossom Animated Wordmark</title>
+  <style>
+    .voca-wordmark-text {
+      font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+      font-weight: 400;
+      font-size: 72px;
+      letter-spacing: -0.02em;
+      fill: #F8F9FA;
+    }
+    @media (prefers-color-scheme: light) {
+      .voca-wordmark-text {
+        fill: #0B0C0F;
+      }
+    }
+  </style>
+  <defs>
+    <linearGradient id="voca-squircle-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#151720" />
+      <stop offset="100%" stop-color="#0B0C0F" />
+    </linearGradient>
+    <linearGradient id="voca-squircle-rim" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="rgba(248, 249, 250, 0.16)" />
+      <stop offset="100%" stop-color="rgba(248, 249, 250, 0.04)" />
+    </linearGradient>
+    <linearGradient id="voca-orb-primary" x1="12%" y1="10%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#00F0CE" />
+      <stop offset="56%" stop-color="#00D4B4" />
+      <stop offset="100%" stop-color="#FF4D79" />
+    </linearGradient>
+    <radialGradient id="voca-orb-sheen" cx="38%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26" />
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+    <mask id="voca-blossom-cutout">
+      <rect x="0" y="0" width="128" height="128" fill="#FFFFFF" />
+      <path d="M 64 35 C 67 52 76 61 93 64 C 76 67 67 76 64 93 C 61 76 52 67 35 64 C 52 61 61 52 64 35 Z" fill="#000000">
+        <animate attributeName="d"
+          values="M 64 35 C 67 52 76 61 93 64 C 76 67 67 76 64 93 C 61 76 52 67 35 64 C 52 61 61 52 64 35 Z; M 64 32 C 67.5 51 77 60.5 96 64 C 77 67.5 67.5 77 64 96 C 60.5 77 51 67.5 32 64 C 51 60.5 60.5 51 64 32 Z; M 64 37 C 66.5 53 75 61.5 91 64 C 75 66.5 66.5 75 64 91 C 61.5 75 53 66.5 37 64 C 53 61.5 61.5 53 64 37 Z; M 64 35 C 67 52 76 61 93 64 C 76 67 67 76 64 93 C 61 76 52 67 35 64 C 52 61 61 52 64 35 Z"
+          dur="2.6s" repeatCount="indefinite"
+          calcMode="spline" keyTimes="0; 0.35; 0.72; 1"
+          keySplines="0.45 0 0.55 1; 0.45 0 0.55 1; 0.45 0 0.55 1" />
+      </path>
+    </mask>
+  </defs>
+
+  <!-- Desktop App Squircle Icon -->
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#voca-squircle-bg)" />
+  <rect x="6.5" y="6.5" width="115" height="115" rx="27.5" fill="none" stroke="url(#voca-squircle-rim)" stroke-width="1" />
+
+  <g mask="url(#voca-blossom-cutout)">
+    <path d="M 64 21 C 89 21 107 37 107 62 C 107 85 88 106 64 106 C 40 106 21 85 21 62 C 21 37 39 21 64 21 Z"
+          fill="url(#voca-orb-primary)">
+      <animate attributeName="d"
+        values="M 64 21 C 89 21 107 37 107 62 C 107 85 88 106 64 106 C 40 106 21 85 21 62 C 21 37 39 21 64 21 Z; M 67 23 C 92 23 109 36 109 60 C 109 84 86 105 61 105 C 37 105 23 88 23 66 C 23 41 42 23 67 23 Z; M 64 19 C 87 19 103 39 103 64 C 103 89 87 108 64 108 C 41 108 25 89 25 64 C 25 39 41 19 64 19 Z; M 61 23 C 86 23 105 41 105 66 C 105 88 91 105 67 105 C 42 105 19 84 19 60 C 19 36 36 23 61 23 Z; M 64 21 C 89 21 107 37 107 62 C 107 85 88 106 64 106 C 40 106 21 85 21 62 C 21 37 39 21 64 21 Z"
+        dur="5.2s" begin="0s" repeatCount="indefinite"
+        calcMode="spline" keyTimes="0; 0.25; 0.5; 0.75; 1"
+        keySplines="0.45 0 0.55 1; 0.45 0 0.55 1; 0.45 0 0.55 1; 0.45 0 0.55 1" />
+    </path>
+    <circle cx="64" cy="64" r="46" fill="url(#voca-orb-sheen)" />
+  </g>
+
+  <path d="M 64 35 C 67 52 76 61 93 64 C 76 67 67 76 64 93 C 61 76 52 67 35 64 C 52 61 61 52 64 35 Z"
+        fill="none" stroke="rgba(248, 249, 250, 0.22)" stroke-width="0.9">
+    <animate attributeName="d"
+      values="M 64 35 C 67 52 76 61 93 64 C 76 67 67 76 64 93 C 61 76 52 67 35 64 C 52 61 61 52 64 35 Z; M 64 32 C 67.5 51 77 60.5 96 64 C 77 67.5 67.5 77 64 96 C 60.5 77 51 67.5 32 64 C 51 60.5 60.5 51 64 32 Z; M 64 37 C 66.5 53 75 61.5 91 64 C 75 66.5 66.5 75 64 91 C 61.5 75 53 66.5 37 64 C 53 61.5 61.5 53 64 37 Z; M 64 35 C 67 52 76 61 93 64 C 76 67 67 76 64 93 C 61 76 52 67 35 64 C 52 61 61 52 64 35 Z"
+      dur="2.6s" repeatCount="indefinite"
+      calcMode="spline" keyTimes="0; 0.35; 0.72; 1"
+      keySplines="0.45 0 0.55 1; 0.45 0 0.55 1; 0.45 0 0.55 1" />
+  </path>
+
+  <circle cx="64" cy="64" r="5.8" fill="#F8F9FA">
+    <animate attributeName="r"
+      values="5.6; 6.7; 5.1; 5.6"
+      dur="2.6s" repeatCount="indefinite"
+      calcMode="spline" keyTimes="0; 0.35; 0.72; 1"
+      keySplines="0.45 0 0.55 1; 0.45 0 0.55 1; 0.45 0 0.55 1" />
+  </circle>
+
+  <!-- Editorial Wordmark -->
+  <text class="voca-wordmark-text" x="148" y="88">Voca</text>
+</svg>

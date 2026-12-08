@@ -1,0 +1,22 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Rust / Tauri build outputs
+src-tauri/target/
+src-tauri/transcribe-libs/
+
+# Environment & OS files
+.env
+.env.*
+.DS_Store
+Thumbs.db
+
+# Downloaded AI model weights & partial transfers
+*.part
+*.bin
+*.onnx
+*.gguf
+*.nemo
+*.safetensors

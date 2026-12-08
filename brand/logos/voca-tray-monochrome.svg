@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" role="img" aria-label="Voca system tray pictorial icon">
+  <title>Voca — Acoustic Blossom Menubar / System Tray Icon</title>
+  <path fill-rule="evenodd" d="M 12.0 2.11 C 17.75 2.11 21.89 5.79 21.89 11.54 C 21.89 16.83 17.52 21.66 12.0 21.66 C 6.48 21.66 2.11 16.83 2.11 11.54 C 2.11 5.79 6.25 2.11 12.0 2.11 Z M 12.00 5.33 C 12.69 9.24 14.76 11.31 18.67 12.00 C 14.76 12.69 12.69 14.76 12.00 18.67 C 11.31 14.76 9.24 12.69 5.33 12.00 C 9.24 11.31 11.31 9.24 12.00 5.33 Z" />
+  <circle cx="12" cy="12" r="1.45" />
+</svg>

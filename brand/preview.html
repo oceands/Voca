@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voca — Acoustic Blossom Pictorial Brand Identity &amp; Logo Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Inline mirror of brand/tokens/brand-tokens.css for zero-CORS file:// usage */
+    :root {
+      color-scheme: dark;
+
+      --voca-teal: #00D4B4;
+      --voca-teal-hover: #2CE6C8;
+      --voca-teal-text: #2CE6C8;
+      --voca-teal-soft: rgba(0, 212, 180, 0.14);
+
+      --voca-rose: #FF4D79;
+      --voca-rose-hover: #FF6B90;
+      --voca-rose-text: #FF6B90;
+      --voca-rose-soft: rgba(255, 77, 121, 0.14);
+
+      --voca-bg: #0B0C0F;
+      --voca-surface: #13151B;
+      --voca-surface-subtle: #1C1F28;
+      --voca-border: rgba(248, 249, 250, 0.09);
+      --voca-border-strong: rgba(248, 249, 250, 0.16);
+      --voca-text: #F8F9FA;
+      --voca-text-muted: #A4AAB8;
+      --voca-text-subtle: #878E9E;
+
+      --voca-state-listening: #FF4D79;
+      --voca-state-transcribing: #00D4B4;
+      --voca-state-ready: #34D399;
+      --voca-state-local: #7C9BFF;
+      --voca-state-error: #F87171;
+
+      --voca-font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+      --voca-font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --voca-font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace;
+
+      --voca-text-display: 3.5rem;
+      --voca-text-h1: 2.375rem;
+      --voca-text-h2: 1.75rem;
+      --voca-text-h3: 1.25rem;
+      --voca-text-body-lg: 1.0625rem;
+      --voca-text-body: 0.9375rem;
+      --voca-text-caption: 0.8125rem;
+      --voca-text-micro: 0.75rem;
+
+      --voca-radius-sm: 6px;
+      --voca-radius-md: 12px;
+      --voca-radius-lg: 18px;
+      --voca-radius-pill: 9999px;
+      --voca-radius-squircle: 28px;
+
+      --voca-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.36);
+      --voca-shadow-md: 0 12px 32px rgba(0, 0, 0, 0.48);
+      --voca-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.68);
+    }
+
+    [data-theme="light"] {
+      color-scheme: light;
+
+      --voca-teal: #00B89C;
+      --voca-teal-hover: #009A82;
+      --voca-teal-text: #007A68;
+      --voca-teal-soft: rgba(0, 184, 156, 0.11);
+
+      --voca-rose: #E63963;
+      --voca-rose-hover: #C81E4B;
+      --voca-rose-text: #C81E4B;
+      --voca-rose-soft: rgba(230, 57, 99, 0.10);
+
+      --voca-bg: #F8F9FA;
+      --voca-surface: #FFFFFF;
+      --voca-surface-subtle: #EFF1F5;
+      --voca-border: #E1E5EC;
+      --voca-border-strong: #CBD2DE;
+      --voca-text: #0B0C0F;
+      --voca-text-muted: #4B5162;
+      --voca-text-subtle: #5E6577;
+
+      --voca-state-listening: #D92654;
+      --voca-state-transcribing: #007A68;
+      --voca-state-ready: #0F8A5F;
+      --voca-state-local: #3B5BDB;
+      --voca-state-error: #DC2626;
+
+      --voca-shadow-sm: 0 2px 8px rgba(11, 12, 15, 0.05);
+      --voca-shadow-md: 0 12px 28px rgba(11, 12, 15, 0.08);
+      --voca-shadow-lg: 0 24px 56px rgba(11, 12, 15, 0.12);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--voca-bg);
+      color: var(--voca-text);
+      font-family: var(--voca-font-sans);
+      font-size: var(--voca-text-body);
+      line-height: 1.55;
+      transition: background-color 220ms ease, color 220ms ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--voca-bg) 84%, transparent);
+      border-bottom: 1px solid var(--voca-border);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--voca-font-display);
+      font-weight: 400;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .badge-version {
+      font-family: var(--voca-font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      padding: 3px 9px;
+      border-radius: var(--voca-radius-pill);
+      background: var(--voca-surface-subtle);
+      color: var(--voca-text-muted);
+      border: 1px solid var(--voca-border);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 18px;
+      margin-right: 12px;
+    }
+
+    .nav-links a {
+      color: var(--voca-text-muted);
+      text-decoration: none;
+      font-size: var(--voca-text-caption);
+      font-weight: 500;
+      transition: color 150ms ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--voca-text);
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: var(--voca-radius-pill);
+      border: 1px solid var(--voca-border-strong);
+      background: var(--voca-surface);
+      color: var(--voca-text);
+      font-family: var(--voca-font-sans);
+      font-size: var(--voca-text-caption);
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--voca-teal);
+      transform: translateY(-1px);
+    }
+
+    .theme-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--voca-teal);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 44px 24px 88px;
+      display: flex;
+      flex-direction: column;
+      gap: 60px;
+    }
+
+    .section-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: var(--voca-font-display);
+      font-size: var(--voca-text-h1);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.08;
+    }
+
+    .section-title em {
+      font-style: italic;
+      color: var(--voca-teal-text);
+    }
+
+    .section-desc {
+      margin: 0;
+      color: var(--voca-text-muted);
+      max-width: 64ch;
+      font-size: var(--voca-text-body);
+    }
+
+    /* Hero Grid */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 860px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+      .nav-links {
+        display: none;
+      }
+    }
+
+    .card {
+      background: var(--voca-surface);
+      border: 1px solid var(--voca-border);
+      border-radius: var(--voca-radius-lg);
+      padding: 28px;
+      box-shadow: var(--voca-shadow-sm);
+      transition: background-color 220ms ease, border-color 220ms ease;
+    }
+
+    .hero-left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .hero-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-stage-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 12px 8px;
+      gap: 26px;
+    }
+
+    .app-icon-shadow {
+      filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.42));
+      transition: transform 250ms ease;
+    }
+
+    .app-icon-shadow:hover {
+      transform: scale(1.03);
+    }
+
+    /* Voice State Switcher */
+    .state-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .state-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: var(--voca-radius-pill);
+      border: 1px solid var(--voca-border);
+      background: var(--voca-surface-subtle);
+      color: var(--voca-text-muted);
+      font-family: var(--voca-font-sans);
+      font-size: var(--voca-text-caption);
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 160ms ease;
+    }
+
+    .state-btn:hover {
+      color: var(--voca-text);
+      border-color: var(--voca-border-strong);
+    }
+
+    .state-btn.active {
+      color: var(--voca-text);
+      border-color: var(--state-color, var(--voca-teal));
+      background: color-mix(in srgb, var(--state-color, var(--voca-teal)) 14%, var(--voca-surface));
+    }
+
+    .state-indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--state-color, var(--voca-teal));
+    }
+
+    /* Floating Dictation HUD & Hotkey Trigger (lives outside .card to avoid nested cards) */
+    .hud-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .hotkey-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: var(--voca-radius-pill);
+      border: 1px solid var(--voca-border-strong);
+      background: var(--voca-surface);
+      color: var(--voca-text);
+      font-family: var(--voca-font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 150ms ease, transform 150ms ease, background-color 150ms ease;
+    }
+
+    .hotkey-trigger:hover {
+      border-color: var(--voca-teal);
+      transform: translateY(-1px);
+    }
+
+    .hotkey-trigger:active {
+      transform: translateY(0);
+    }
+
+    .keycap {
+      font-family: var(--voca-font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: var(--voca-radius-sm);
+      background: var(--voca-surface-subtle);
+      border: 1px solid var(--voca-border-strong);
+      color: var(--voca-text);
+    }
+
+    .key-plus {
+      font-family: var(--voca-font-mono);
+      font-size: 12px;
+      color: var(--voca-text-subtle);
+    }
+
+    .hotkey-hint {
+      font-size: 12px;
+      color: var(--voca-text-muted);
+      margin-left: 4px;
+    }
+
+    .dictation-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 40px;
+      padding: 6px 8px;
+      border-radius: var(--voca-radius-pill);
+      background: #13151B;
+      border: 1px solid rgba(248, 249, 250, 0.12);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.46);
+      transition: border-color 220ms ease;
+    }
+
+    .pill-state-ring {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 77, 121, 0.16);
+      transition: background-color 200ms ease;
+    }
+
+    .pill-state-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #FF4D79;
+      transition: background-color 200ms ease, transform 150ms ease;
+    }
+
+    .pill-beads {
+      display: block;
+    }
+
+    .pill-dismiss {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: none;
+      background: #1C1F28;
+      color: #A4AAB8;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .pill-dismiss:hover {
+      background: #272B38;
+      color: #F8F9FA;
+    }
+
+    .docked-pill-overlay {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translate(-50%, 84px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 90;
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+    }
+
+    .docked-pill-overlay.is-open {
+      transform: translate(-50%, 0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Right Column: Flat Divider-Separated Variants Card */
+    .variants-stack {
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+    }
+
+    .variant-box {
+      padding: 22px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      border-bottom: 1px solid var(--voca-border);
+    }
+
+    .variant-box:last-child {
+      border-bottom: none;
+    }
+
+    .variant-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .variant-title {
+      font-size: var(--voca-text-caption);
+      font-weight: 600;
+      color: var(--voca-text);
+    }
+
+    .variant-file {
+      font-family: var(--voca-font-mono);
+      font-size: 12px;
+      color: var(--voca-text-subtle);
+    }
+
+    .size-ladder {
+      display: flex;
+      align-items: flex-end;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .size-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .size-item span {
+      font-family: var(--voca-font-mono);
+      font-size: 12px;
+      color: var(--voca-text-muted);
+    }
+
+    .tray-preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: var(--voca-radius-sm);
+      background: var(--voca-surface-subtle);
+    }
+
+    .tray-icons {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--voca-text);
+    }
+
+    .tray-clock {
+      font-family: var(--voca-font-mono);
+      font-size: 12px;
+      color: var(--voca-text-muted);
+    }
+
+    /* Color Swatches */
+    .palette-group {
+      margin-bottom: 30px;
+    }
+
+    .palette-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .palette-group-title {
+      font-family: var(--voca-font-sans);
+      font-size: 17px;
+      font-weight: 600;
+      margin: 0 0 14px;
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 14px;
+    }
+
+    .swatch-card {
+      background: var(--voca-surface);
+      border: 1px solid var(--voca-border);
+      border-radius: var(--voca-radius-md);
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+      padding: 0;
+      color: inherit;
+      font-family: inherit;
+      transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .swatch-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--voca-border-strong);
+      box-shadow: var(--voca-shadow-md);
+    }
+
+    .swatch-color {
+      height: 76px;
+      width: 100%;
+      position: relative;
+      border-bottom: 1px solid var(--voca-border);
+    }
+
+    .swatch-copy-hint {
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      font-family: var(--voca-font-mono);
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: var(--voca-radius-pill);
+      background: rgba(11, 12, 15, 0.84);
+      color: #F8F9FA;
+      opacity: 0;
+      transition: opacity 150ms ease;
+    }
+
+    .swatch-card:hover .swatch-copy-hint {
+      opacity: 1;
+    }
+
+    .swatch-body {
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .swatch-name {
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .swatch-hex {
+      font-family: var(--voca-font-mono);
+      font-size: 12px;
+      color: var(--voca-teal-text);
+    }
+
+    .swatch-token {
+      font-family: var(--voca-font-mono);
+      font-size: 12px;
+      color: var(--voca-text-subtle);
+    }
+
+    .swatch-role {
+      font-size: 13px;
+      color: var(--voca-text-muted);
+      margin-top: 2px;
+    }
+
+    /* Typography Specimen */
+    .type-families {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 820px) {
+      .type-families {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .font-card {
+      background: var(--voca-surface);
+      border: 1px solid var(--voca-border);
+      border-radius: var(--voca-radius-md);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .font-specimen-aa {
+      font-size: 42px;
+      line-height: 1.05;
+      color: var(--voca-text);
+    }
+
+    .font-role {
+      font-family: var(--voca-font-mono);
+      font-size: 12px;
+      color: var(--voca-teal-text);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .font-meta {
+      font-size: 13px;
+      color: var(--voca-text-muted);
+    }
+
+    .type-scale-list {
+      background: var(--voca-surface);
+      border: 1px solid var(--voca-border);
+      border-radius: var(--voca-radius-lg);
+      overflow: hidden;
+    }
+
+    .type-row {
+      display: grid;
+      grid-template-columns: 205px 1fr;
+      gap: 20px;
+      align-items: center;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--voca-border);
+    }
+
+    .type-row:last-child {
+      border-bottom: none;
+    }
+
+    @media (max-width: 720px) {
+      .type-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+    }
+
+    .type-row-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .type-row-name {
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .type-row-specs {
+      font-family: var(--voca-font-mono);
+      font-size: 12px;
+      color: var(--voca-text-subtle);
+    }
+
+    .hotkey-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .kbd-chip {
+      font-family: var(--voca-font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: var(--voca-radius-sm);
+      background: var(--voca-surface-subtle);
+      border: 1px solid var(--voca-border-strong);
+      color: var(--voca-text);
+    }
+
+    .telemetry-chip {
+      font-family: var(--voca-font-mono);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      padding: 5px 10px;
+      border-radius: var(--voca-radius-pill);
+      background: var(--voca-teal-soft);
+      color: var(--voca-teal-text);
+      font-weight: 500;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 10px 16px;
+      border-radius: var(--voca-radius-pill);
+      background: var(--voca-text);
+      color: var(--voca-bg);
+      font-family: var(--voca-font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: var(--voca-shadow-lg);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-pill">
+        <img src="logos/voca-icon-static.svg" width="28" height="28" alt="" aria-hidden="true" />
+        <span>Voca</span>
+        <span class="badge-version">ACOUSTIC BLOSSOM · v2.2</span>
+      </div>
+      <div class="topbar-actions">
+        <nav class="nav-links" aria-label="Brand sections">
+          <a href="#logo">Animated Logo</a>
+          <a href="#colors">Color System</a>
+          <a href="#typography">Typography</a>
+        </nav>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle light or dark theme">
+          <span class="theme-dot"></span>
+          <span id="themeLabel">Obsidian (Dark)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- SECTION 1: CYMATIC ORB ANIMATED LOGO -->
+    <section id="logo">
+      <div class="section-header">
+        <h1 class="section-title">The <em>Acoustic Blossom</em></h1>
+        <p class="section-desc">
+          One unified morphing liquid-sound orb carved by a four-lobed cymatic star around a pulsing central
+          vocal pearl. Click a state or press the hotkey trigger below to summon the minimal dictation pill.
+        </p>
+      </div>
+
+      <div class="hero-grid">
+        <!-- Left Column: Interactive Cymatic Orb Stage + Floating Dictation Pill -->
+        <div class="hero-left-col">
+          <div class="card hero-stage">
+            <div class="hero-stage-center">
+              <svg id="heroAnimatedLogo" class="app-icon-shadow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="152" height="152" role="img" aria-label="Voca interactive animated Acoustic Blossom icon">
+                <defs>
+                  <linearGradient id="hero-squircle-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#151720" />
+                    <stop offset="100%" stop-color="#0B0C0F" />
+                  </linearGradient>
+                  <linearGradient id="hero-squircle-rim" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="rgba(248, 249, 250, 0.16)" />
+                    <stop offset="100%" stop-color="rgba(248, 249, 250, 0.04)" />
+                  </linearGradient>
+                  <linearGradient id="hero-orb-primary" x1="12%" y1="10%" x2="88%" y2="92%">
+                    <stop id="heroPrim0" offset="0%" stop-color="#00F0CE" />
+                    <stop id="heroPrim1" offset="56%" stop-color="#00D4B4" />
+                    <stop id="heroPrim2" offset="100%" stop-color="#FF4D79" />
+                  </linearGradient>
+                  <radialGradient id="hero-orb-sheen" cx="38%" cy="30%" r="65%">
+                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26" />
+                    <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.04" />
+                    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+                  </radialGradient>
+                  <mask id="hero-blossom-cutout">
+                    <rect x="0" y="0" width="128" height="128" fill="#FFFFFF" />
+                    <path id="heroBlossomMask" d="M 64 35 C 67 52 76 61 93 64 C 76 67 67 76 64 93 C 61 76 52 67 35 64 C 52 61 61 52 64 35 Z" fill="#000000" />
+                  </mask>
+                </defs>
+
+                <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#hero-squircle-bg)" />
+                <rect x="6.5" y="6.5" width="115" height="115" rx="27.5" fill="none" stroke="url(#hero-squircle-rim)" stroke-width="1" />
+
+                <g mask="url(#hero-blossom-cutout)">
+                  <path id="heroOrbPrimary"
+                        d="M 64 21 C 89 21 107 37 107 62 C 107 85 88 106 64 106 C 40 106 21 85 21 62 C 21 37 39 21 64 21 Z"
+                        fill="url(#hero-orb-primary)" />
+                  <circle cx="64" cy="64" r="46" fill="url(#hero-orb-sheen)" />
+                </g>
+
+                <path id="heroBlossomEdge"
+                      d="M 64 35 C 67 52 76 61 93 64 C 76 67 67 76 64 93 C 61 76 52 67 35 64 C 52 61 61 52 64 35 Z"
+                      fill="none" stroke="rgba(248, 249, 250, 0.22)" stroke-width="0.9" />
+
+                <circle id="heroPearl" cx="64" cy="64" r="5.8" fill="#F8F9FA" />
+              </svg>
+
+              <div class="state-tabs" role="tablist" aria-label="Voice pipeline states">
+                <button class="state-btn active" data-state="listening" style="--state-color: #FF4D79" type="button">
+                  <span class="state-indicator"></span>Listening
+                </button>
+                <button class="state-btn" data-state="idle" style="--state-color: #00D4B4" type="button">
+                  <span class="state-indicator"></span>Idle
+                </button>
+                <button class="state-btn" data-state="transcribing" style="--state-color: #2CE6C8" type="button">
+                  <span class="state-indicator"></span>Transcribing
+                </button>
+                <button class="state-btn" data-state="ready" style="--state-color: #34D399" type="button">
+                  <span class="state-indicator"></span>Ready
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Minimal Hotkey-Triggered Floating Dictation Pill -->
+          <div class="hud-wrapper">
+            <button class="hotkey-trigger" id="hotkeyTriggerBtn" type="button" aria-label="Trigger docked floating dictation pill">
+              <span class="keycap">⌘</span>
+              <span class="key-plus">+</span>
+              <span class="keycap">Shift</span>
+              <span class="key-plus">+</span>
+              <span class="keycap">Space</span>
+              <span class="hotkey-hint" id="hotkeyHintText">Summon bottom pill</span>
+            </button>
+
+            <div class="dictation-pill" id="inlinePill" role="region" aria-label="Inline dictation pill preview">
+              <div class="pill-state-ring" id="inlinePillRing">
+                <span class="pill-state-dot" id="inlinePillDot"></span>
+              </div>
+              <svg class="pill-beads" viewBox="0 0 88 20" width="88" height="20" aria-hidden="true">
+                <rect id="inlineBead0" x="2.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+                <rect id="inlineBead1" x="12.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+                <rect id="inlineBead2" x="22.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+                <rect id="inlineBead3" x="32.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+                <rect id="inlineBead4" x="42.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+                <rect id="inlineBead5" x="52.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+                <rect id="inlineBead6" x="62.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+                <rect id="inlineBead7" x="72.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+                <rect id="inlineBead8" x="82.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+              </svg>
+              <button class="pill-dismiss" id="inlinePillDismiss" type="button" aria-label="Reset dictation pill to idle">
+                <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+                  <path d="M2.5 2.5 L9.5 9.5 M9.5 2.5 L2.5 9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Icon Scale, Wordmark & Tray -->
+        <div class="card variants-stack">
+          <div class="variant-box">
+            <div class="variant-header">
+              <span class="variant-title">Desktop App Icon Scale</span>
+              <span class="variant-file">voca-icon-animated.svg</span>
+            </div>
+            <div class="size-ladder">
+              <div class="size-item">
+                <img src="logos/voca-icon-animated.svg" width="88" height="88" alt="Voca 88px animated icon" />
+                <span>88px</span>
+              </div>
+              <div class="size-item">
+                <img src="logos/voca-icon-animated.svg" width="52" height="52" alt="Voca 52px animated icon" />
+                <span>52px</span>
+              </div>
+              <div class="size-item">
+                <img src="logos/voca-icon-static.svg" width="32" height="32" alt="Voca 32px static icon" />
+                <span>32px</span>
+              </div>
+              <div class="size-item">
+                <img src="logos/voca-icon-static.svg" width="16" height="16" alt="Voca 16px static icon" />
+                <span>16px</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="variant-box">
+            <div class="variant-header">
+              <span class="variant-title">Editorial Wordmark Lockup</span>
+              <span class="variant-file">voca-wordmark-animated.svg</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:18px; padding:4px 0;">
+              <img src="logos/voca-icon-animated.svg" width="76" height="76" alt="Voca animated icon lockup" />
+              <span style="font-family:var(--voca-font-display); font-size:58px; line-height:1; letter-spacing:-0.02em; color:var(--voca-text);">Voca</span>
+            </div>
+          </div>
+
+          <div class="variant-box">
+            <div class="variant-header">
+              <span class="variant-title">Menubar &amp; System Tray</span>
+              <span class="variant-file">voca-tray-monochrome.svg</span>
+            </div>
+            <div class="tray-preview-bar">
+              <span style="font-size:13px; color:var(--voca-text-muted);">Desktop Status Bar Simulation</span>
+              <div class="tray-icons">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-label="Voca tray pictorial icon">
+                  <path fill-rule="evenodd" d="M 12.0 2.11 C 17.75 2.11 21.89 5.79 21.89 11.54 C 21.89 16.83 17.52 21.66 12.0 21.66 C 6.48 21.66 2.11 16.83 2.11 11.54 C 2.11 5.79 6.25 2.11 12.0 2.11 Z M 12.00 5.33 C 12.69 9.24 14.76 11.31 18.67 12.00 C 14.76 12.69 12.69 14.76 12.00 18.67 C 11.31 14.76 9.24 12.69 5.33 12.00 C 9.24 11.31 11.31 9.24 12.00 5.33 Z" />
+                  <circle cx="12" cy="12" r="1.45" />
+                </svg>
+                <span class="tray-clock">Wi-Fi · 84% · 14:48</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: COLOR SCHEME -->
+    <section id="colors">
+      <div class="section-header">
+        <h2 class="section-title">Obsidian, Pearl, <em>Electric Teal</em> &amp; Soft Rose</h2>
+        <p class="section-desc">
+          A cool neutral obsidian-and-pearl architecture energized by dual harmonic accents. Click any swatch to copy its hex value.
+        </p>
+      </div>
+
+      <div id="paletteContainer"></div>
+    </section>
+
+    <!-- SECTION 3: TYPOGRAPHY -->
+    <section id="typography">
+      <div class="section-header">
+        <h2 class="section-title">Editorial &amp; Utility <em>Type System</em></h2>
+        <p class="section-desc">
+          Open-source typography pairing expressive editorial display poise with precision desktop readability and crisp monospace telemetry.
+        </p>
+      </div>
+
+      <div class="type-families">
+        <div class="font-card">
+          <span class="font-role">Display &amp; Wordmark</span>
+          <div class="font-specimen-aa" style="font-family:var(--voca-font-display);">Aa <em>Bb</em></div>
+          <strong style="font-family:var(--voca-font-display); font-size:24px; font-weight:400;">Instrument Serif</strong>
+          <span class="font-meta">Weight 400 (Regular &amp; Italic) · Refined acoustic poise for the `"Voca"` wordmark and hero headings.</span>
+        </div>
+        <div class="font-card">
+          <span class="font-role">UI &amp; Live Transcripts</span>
+          <div class="font-specimen-aa" style="font-family:var(--voca-font-sans); font-weight:600;">Aa Bb</div>
+          <strong style="font-size:18px; font-weight:600;">Manrope</strong>
+          <span class="font-meta">Weights 400–700 · Clean geometric clarity for preferences, dictation history, and body copy.</span>
+        </div>
+        <div class="font-card">
+          <span class="font-role">Hotkeys &amp; Telemetry</span>
+          <div class="font-specimen-aa" style="font-family:var(--voca-font-mono); font-weight:500;">01 ms</div>
+          <strong style="font-family:var(--voca-font-mono); font-size:17px;">JetBrains Mono</strong>
+          <span class="font-meta">Weights 400, 500 · Global shortcut badges, sample rates, model tags, and latency metrics.</span>
+        </div>
+      </div>
+
+      <div class="type-scale-list">
+        <div class="type-row">
+          <div class="type-row-meta">
+            <span class="type-row-name">Display</span>
+            <span class="type-row-specs">Instrument Serif · 56px / 1.02 · -0.025em · 400</span>
+          </div>
+          <div style="font-family:var(--voca-font-display); font-size:56px; line-height:1.02; letter-spacing:-0.025em; font-weight:400;">
+            Speak naturally, <em>write effortlessly.</em>
+          </div>
+        </div>
+
+        <div class="type-row">
+          <div class="type-row-meta">
+            <span class="type-row-name">Heading 1</span>
+            <span class="type-row-specs">Instrument Serif · 38px / 1.08 · -0.02em · 400</span>
+          </div>
+          <div style="font-family:var(--voca-font-display); font-size:38px; line-height:1.08; letter-spacing:-0.02em; font-weight:400;">
+            Private, local-first desktop voice capture
+          </div>
+        </div>
+
+        <div class="type-row">
+          <div class="type-row-meta">
+            <span class="type-row-name">Heading 2</span>
+            <span class="type-row-specs">Instrument Serif · 28px / 1.14 · -0.015em · 400</span>
+          </div>
+          <div style="font-family:var(--voca-font-display); font-size:28px; line-height:1.14; letter-spacing:-0.015em; font-weight:400;">
+            Whisper Large v3 Turbo · Harmonic Noise Floor
+          </div>
+        </div>
+
+        <div class="type-row">
+          <div class="type-row-meta">
+            <span class="type-row-name">Heading 3</span>
+            <span class="type-row-specs">Manrope · 20px / 1.30 · -0.015em · 600</span>
+          </div>
+          <div style="font-family:var(--voca-font-sans); font-size:20px; line-height:1.30; letter-spacing:-0.015em; font-weight:600;">
+            Push-to-Talk &amp; Context-Aware Formatting
+          </div>
+        </div>
+
+        <div class="type-row">
+          <div class="type-row-meta">
+            <span class="type-row-name">Body Large</span>
+            <span class="type-row-specs">Manrope · 17px / 1.55 · -0.005em · 400</span>
+          </div>
+          <div style="font-family:var(--voca-font-sans); font-size:17px; line-height:1.55; letter-spacing:-0.005em;">
+            Hold your global shortcut in any app—Voca captures crisp audio, formats punctuation, and streams text straight to your cursor.
+          </div>
+        </div>
+
+        <div class="type-row">
+          <div class="type-row-meta">
+            <span class="type-row-name">Body</span>
+            <span class="type-row-specs">Manrope · 15px / 1.55 · 0em · 400</span>
+          </div>
+          <div style="font-family:var(--voca-font-sans); font-size:15px; line-height:1.55; color:var(--voca-text-muted);">
+            Audio stays strictly on-device when Local Mode is enabled. Custom vocabulary adapts automatically to code identifiers and names.
+          </div>
+        </div>
+
+        <div class="type-row">
+          <div class="type-row-meta">
+            <span class="type-row-name">Caption</span>
+            <span class="type-row-specs">Manrope · 13px / 1.45 · 0.01em · 500</span>
+          </div>
+          <div style="font-family:var(--voca-font-sans); font-size:13px; line-height:1.45; letter-spacing:0.01em; font-weight:500; color:var(--voca-text-muted);">
+            Microphone: Studio Array · Acoustic cancellation active · Auto-paste enabled
+          </div>
+        </div>
+
+        <div class="type-row">
+          <div class="type-row-meta">
+            <span class="type-row-name">Micro &amp; Hotkeys</span>
+            <span class="type-row-specs">JetBrains Mono · 12px / 1.35 · 0.06em · 500</span>
+          </div>
+          <div>
+            <div style="font-family:var(--voca-font-mono); font-size:12px; line-height:1.35; letter-spacing:0.06em; font-weight:500; text-transform:uppercase; color:var(--voca-text-subtle);">
+              ACTIVE PIPELINE TELEMETRY &amp; GLOBAL SHORTCUTS
+            </div>
+            <div class="hotkey-strip">
+              <span class="kbd-chip">⌘ + Shift + Space</span>
+              <span class="kbd-chip">Fn (Hold)</span>
+              <span class="telemetry-chip">48kHz · Local Whisper · 34ms</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Live Docked Bottom Dictation Pill Overlay (Triggered via Hotkey Button or Space) -->
+  <div class="docked-pill-overlay" id="dockedPillOverlay" role="status" aria-live="polite" aria-label="Live docked dictation pill">
+    <div class="dictation-pill" id="dockedPill">
+      <div class="pill-state-ring" id="dockedPillRing">
+        <span class="pill-state-dot" id="dockedPillDot"></span>
+      </div>
+      <svg class="pill-beads" viewBox="0 0 88 20" width="88" height="20" aria-hidden="true">
+        <rect id="dockedBead0" x="2.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+        <rect id="dockedBead1" x="12.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+        <rect id="dockedBead2" x="22.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+        <rect id="dockedBead3" x="32.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+        <rect id="dockedBead4" x="42.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+        <rect id="dockedBead5" x="52.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+        <rect id="dockedBead6" x="62.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+        <rect id="dockedBead7" x="72.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+        <rect id="dockedBead8" x="82.25" y="8.25" width="3.5" height="3.5" rx="1.75" fill="#FF4D79" />
+      </svg>
+      <button class="pill-dismiss" id="dockedPillDismiss" type="button" aria-label="Dismiss docked dictation pill">
+        <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+          <path d="M2.5 2.5 L9.5 9.5 M9.5 2.5 L2.5 9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">Copied to clipboard</div>
+
+  <script>
+    (function () {
+      // Theme Toggle
+      const root = document.documentElement;
+      const themeToggle = document.getElementById('themeToggle');
+      const themeLabel = document.getElementById('themeLabel');
+
+      themeToggle.addEventListener('click', () => {
+        const isLight = root.getAttribute('data-theme') === 'light';
+        if (isLight) {
+          root.removeAttribute('data-theme');
+          themeLabel.textContent = 'Obsidian (Dark)';
+        } else {
+          root.setAttribute('data-theme', 'light');
+          themeLabel.textContent = 'Pearl (Light)';
+        }
+      });
+
+      // Exact C1-Continuous Cymatic Keyframe Coordinate Vectors (F0..F3)
+      // Format: [M x,y, C1x,C1y,C2x,C2y,x1,y1, C3x,C3y,C4x,C4y,x2,y2, C5x,C5y,C6x,C6y,x3,y3, C7x,C7y,C8x,C8y,x4,y4]
+      const frames = [
+        [64, 21, 89, 21, 107, 37, 107, 62, 107, 85, 88, 106, 64, 106, 40, 106, 21, 85, 21, 62, 21, 37, 39, 21, 64, 21],
+        [67, 23, 92, 23, 109, 36, 109, 60, 109, 84, 86, 105, 61, 105, 37, 105, 23, 88, 23, 66, 23, 41, 42, 23, 67, 23],
+        [64, 19, 87, 19, 103, 39, 103, 64, 103, 89, 87, 108, 64, 108, 41, 108, 25, 89, 25, 64, 25, 39, 41, 19, 64, 19],
+        [61, 23, 86, 23, 105, 41, 105, 66, 105, 88, 91, 105, 67, 105, 42, 105, 19, 84, 19, 60, 19, 36, 36, 23, 61, 23]
+      ];
+
+      function smoothstep(t) {
+        return t * t * (3 - 2 * t);
+      }
+
+      function sampleCymaticPath(phase01, ampScale) {
+        const wrapped = ((phase01 % 1) + 1) % 1;
+        const scaled = wrapped * 4;
+        const idx = Math.floor(scaled);
+        const u = smoothstep(scaled - idx);
+        const a = frames[idx % 4];
+        const b = frames[(idx + 1) % 4];
+        const rest = frames[0];
+
+        const p = new Array(26);
+        for (let i = 0; i < 26; i++) {
+          const morphed = a[i] + (b[i] - a[i]) * u;
+          p[i] = (rest[i] + (morphed - rest[i]) * ampScale).toFixed(2);
+        }
+
+        return `M ${p[0]} ${p[1]} C ${p[2]} ${p[3]} ${p[4]} ${p[5]} ${p[6]} ${p[7]} C ${p[8]} ${p[9]} ${p[10]} ${p[11]} ${p[12]} ${p[13]} C ${p[14]} ${p[15]} ${p[16]} ${p[17]} ${p[18]} ${p[19]} C ${p[20]} ${p[21]} ${p[22]} ${p[23]} ${p[24]} ${p[25]} Z`;
+      }
+
+      const blossomFrames = [
+        [64, 35, 67, 52, 76, 61, 93, 64, 76, 67, 67, 76, 64, 93, 61, 76, 52, 67, 35, 64, 52, 61, 61, 52, 64, 35],
+        [64, 32, 67.5, 51, 77, 60.5, 96, 64, 77, 67.5, 67.5, 77, 64, 96, 60.5, 77, 51, 67.5, 32, 64, 51, 60.5, 60.5, 51, 64, 32],
+        [64, 37, 66.5, 53, 75, 61.5, 91, 64, 75, 66.5, 66.5, 75, 64, 91, 61.5, 75, 53, 66.5, 37, 64, 53, 61.5, 61.5, 53, 64, 37]
+      ];
+
+      function sampleBlossomPath(phase01, ampScale) {
+        const wrapped = ((phase01 % 1) + 1) % 1;
+        const scaled = wrapped * 3;
+        const idx = Math.floor(scaled);
+        const u = smoothstep(scaled - idx);
+        const a = blossomFrames[idx % 3];
+        const b = blossomFrames[(idx + 1) % 3];
+        const rest = blossomFrames[0];
+
+        const p = new Array(26);
+        for (let i = 0; i < 26; i++) {
+          const morphed = a[i] + (b[i] - a[i]) * u;
+          p[i] = (rest[i] + (morphed - rest[i]) * ampScale).toFixed(2);
+        }
+
+        return `M ${p[0]} ${p[1]} C ${p[2]} ${p[3]} ${p[4]} ${p[5]} ${p[6]} ${p[7]} C ${p[8]} ${p[9]} ${p[10]} ${p[11]} ${p[12]} ${p[13]} C ${p[14]} ${p[15]} ${p[16]} ${p[17]} ${p[18]} ${p[19]} C ${p[20]} ${p[21]} ${p[22]} ${p[23]} ${p[24]} ${p[25]} Z`;
+      }
+
+      const heroOrbPrimary = document.getElementById('heroOrbPrimary');
+      const heroBlossomMask = document.getElementById('heroBlossomMask');
+      const heroBlossomEdge = document.getElementById('heroBlossomEdge');
+      const heroPearl = document.getElementById('heroPearl');
+
+      const heroPrim0 = document.getElementById('heroPrim0');
+      const heroPrim1 = document.getElementById('heroPrim1');
+      const heroPrim2 = document.getElementById('heroPrim2');
+
+      const inlinePill = document.getElementById('inlinePill');
+      const inlinePillRing = document.getElementById('inlinePillRing');
+      const inlinePillDot = document.getElementById('inlinePillDot');
+      const inlinePillDismiss = document.getElementById('inlinePillDismiss');
+
+      const dockedPillOverlay = document.getElementById('dockedPillOverlay');
+      const dockedPill = document.getElementById('dockedPill');
+      const dockedPillRing = document.getElementById('dockedPillRing');
+      const dockedPillDot = document.getElementById('dockedPillDot');
+      const dockedPillDismiss = document.getElementById('dockedPillDismiss');
+
+      const hotkeyTriggerBtn = document.getElementById('hotkeyTriggerBtn');
+      const hotkeyHintText = document.getElementById('hotkeyHintText');
+
+      const inlineBeads = Array.from({ length: 9 }, (_, i) => document.getElementById(`inlineBead${i}`));
+      const dockedBeads = Array.from({ length: 9 }, (_, i) => document.getElementById(`dockedBead${i}`));
+      const stateButtons = document.querySelectorAll('.state-btn');
+
+      const stateConfigs = {
+        listening: {
+          prim0: '#FF7096',
+          prim1: '#FF4D79',
+          prim2: '#00D4B4',
+          speed: 0.42,
+          amp: 1.35,
+          pearlAmp: 2.2,
+          accent: '#FF4D79',
+          ringBg: 'rgba(255, 77, 121, 0.16)',
+          beadMode: 'wave'
+        },
+        idle: {
+          prim0: '#00F0CE',
+          prim1: '#00D4B4',
+          prim2: '#FF4D79',
+          speed: 0.19,
+          amp: 0.9,
+          pearlAmp: 1.4,
+          accent: '#A4AAB8',
+          ringBg: 'rgba(164, 170, 184, 0.14)',
+          beadMode: 'rest'
+        },
+        transcribing: {
+          prim0: '#5CF4DE',
+          prim1: '#00D4B4',
+          prim2: '#7C9BFF',
+          speed: 0.62,
+          amp: 1.1,
+          pearlAmp: 1.8,
+          accent: '#00D4B4',
+          ringBg: 'rgba(0, 212, 180, 0.16)',
+          beadMode: 'ripple'
+        },
+        ready: {
+          prim0: '#6EE7B7',
+          prim1: '#34D399',
+          prim2: '#00D4B4',
+          speed: 0.24,
+          amp: 0.55,
+          pearlAmp: 0.8,
+          accent: '#34D399',
+          ringBg: 'rgba(52, 211, 153, 0.16)',
+          beadMode: 'settled'
+        }
+      };
+
+      let currentState = 'listening';
+      let isDockedOpen = false;
+      let lastTime = performance.now();
+      let phase = 0;
+
+      function applyState(stateName) {
+        currentState = stateName;
+        const cfg = stateConfigs[stateName];
+
+        heroPrim0.setAttribute('stop-color', cfg.prim0);
+        heroPrim1.setAttribute('stop-color', cfg.prim1);
+        heroPrim2.setAttribute('stop-color', cfg.prim2);
+
+        const borderColor = `color-mix(in srgb, ${cfg.accent} 32%, rgba(248, 249, 250, 0.12))`;
+        inlinePill.style.borderColor = borderColor;
+        dockedPill.style.borderColor = borderColor;
+
+        inlinePillRing.style.backgroundColor = cfg.ringBg;
+        inlinePillDot.style.backgroundColor = cfg.accent;
+        dockedPillRing.style.backgroundColor = cfg.ringBg;
+        dockedPillDot.style.backgroundColor = cfg.accent;
+
+        inlineBeads.forEach((b) => b.setAttribute('fill', cfg.accent));
+        dockedBeads.forEach((b) => b.setAttribute('fill', cfg.accent));
+
+        stateButtons.forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.state === stateName);
+        });
+      }
+
+      function setDockedOpen(open) {
+        isDockedOpen = open;
+        dockedPillOverlay.classList.toggle('is-open', open);
+        hotkeyHintText.textContent = open ? 'Dismiss bottom pill' : 'Summon bottom pill';
+        if (open && currentState === 'idle') {
+          applyState('listening');
+        }
+      }
+
+      hotkeyTriggerBtn.addEventListener('click', () => {
+        if (!isDockedOpen) {
+          applyState('listening');
+          setDockedOpen(true);
+        } else {
+          setDockedOpen(false);
+        }
+      });
+
+      inlinePillDismiss.addEventListener('click', () => applyState('idle'));
+      dockedPillDismiss.addEventListener('click', () => setDockedOpen(false));
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isDockedOpen) {
+          setDockedOpen(false);
+        } else if (
+          e.code === 'Space' &&
+          !e.repeat &&
+          document.activeElement === document.body
+        ) {
+          e.preventDefault();
+          if (!isDockedOpen) {
+            applyState('listening');
+            setDockedOpen(true);
+          } else {
+            setDockedOpen(false);
+          }
+        }
+      });
+
+      stateButtons.forEach((btn) => {
+        btn.addEventListener('click', () => applyState(btn.dataset.state));
+      });
+
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        const cfg = stateConfigs[currentState];
+        phase += dt * cfg.speed;
+
+        const dMain = sampleCymaticPath(phase, cfg.amp);
+        const dBlossom = sampleBlossomPath(phase * 2, cfg.amp);
+
+        heroOrbPrimary.setAttribute('d', dMain);
+        heroBlossomMask.setAttribute('d', dBlossom);
+        heroBlossomEdge.setAttribute('d', dBlossom);
+
+        const pearlWave = Math.sin(phase * Math.PI * 4);
+        const pearlR = (5.8 + pearlWave * 0.42 * cfg.pearlAmp).toFixed(2);
+        heroPearl.setAttribute('r', pearlR);
+
+        // Animate 9 reactive pill beads
+        const sec = now / 1000;
+        for (let i = 0; i < 9; i++) {
+          let h = 3.5;
+          if (cfg.beadMode === 'wave') {
+            const env = 1 - Math.abs(i - 4) * 0.14;
+            const osc = 0.5 + 0.5 * Math.sin(sec * 7.5 - i * 0.72) * Math.cos(sec * 3.1 + i * 0.45);
+            h = 3.5 + osc * 11.5 * env;
+          } else if (cfg.beadMode === 'ripple') {
+            const pulse = Math.max(0, Math.sin(sec * 6.5 - i * 0.65));
+            h = 3.5 + pulse * 7.5;
+          } else if (cfg.beadMode === 'settled') {
+            h = 3.8 + Math.sin(sec * 2.2 - i * 0.3) * 0.6;
+          }
+          const y = (10 - h / 2).toFixed(2);
+          const hStr = h.toFixed(2);
+          inlineBeads[i].setAttribute('y', y);
+          inlineBeads[i].setAttribute('height', hStr);
+          dockedBeads[i].setAttribute('y', y);
+          dockedBeads[i].setAttribute('height', hStr);
+        }
+
+        const dotScale = cfg.beadMode === 'wave' ? (1 + Math.sin(sec * 5.5) * 0.14).toFixed(2) : '1';
+        inlinePillDot.style.transform = `scale(${dotScale})`;
+        dockedPillDot.style.transform = `scale(${dotScale})`;
+
+        requestAnimationFrame(tick);
+      }
+
+      applyState('listening');
+      requestAnimationFrame(tick);
+
+      // Color Palette Data & Rendering
+      const paletteGroups = [
+        {
+          title: 'Brand Accents — Electric Teal & Soft Rose',
+          items: [
+            { name: 'Electric Teal', hex: '#00D4B4', token: '--voca-teal', role: 'Primary cymatic core & resonance accent' },
+            { name: 'Teal Text (Dark)', hex: '#2CE6C8', token: '--voca-teal-text', role: 'WCAG AA teal links & highlights on Obsidian' },
+            { name: 'Teal Text (Light)', hex: '#007A68', token: '--voca-teal-text', role: 'WCAG AA teal text on Pearl paper' },
+            { name: 'Soft Rose', hex: '#FF4D79', token: '--voca-rose', role: 'Harmonic counter-wave & live mic pulse' }
+          ]
+        },
+        {
+          title: 'Obsidian (Default Dark Theme)',
+          items: [
+            { name: 'Obsidian Void', hex: '#0B0C0F', token: '--voca-bg', role: 'App window & canvas background' },
+            { name: 'Liquid Slate', hex: '#13151B', token: '--voca-surface', role: 'Floating HUD, cards, popovers' },
+            { name: 'Elevated Carbon', hex: '#1C1F28', token: '--voca-surface-subtle', role: 'Controls, hotkey badges, inputs' },
+            { name: 'Pearl', hex: '#F8F9FA', token: '--voca-text', role: 'Primary UI & transcript text' },
+            { name: 'Cool Mist', hex: '#A4AAB8', token: '--voca-text-muted', role: 'Secondary labels & descriptions' },
+            { name: 'Silver Slate', hex: '#878E9E', token: '--voca-text-subtle', role: 'Placeholders & subtle metadata' }
+          ]
+        },
+        {
+          title: 'Pearl (Light Theme)',
+          items: [
+            { name: 'Pearl Canvas', hex: '#F8F9FA', token: '--voca-bg', role: 'Light window & canvas background' },
+            { name: 'Pure White', hex: '#FFFFFF', token: '--voca-surface', role: 'Elevated cards & modal panels' },
+            { name: 'Soft Vapor', hex: '#EFF1F5', token: '--voca-surface-subtle', role: 'Recessed controls & hotkey chips' },
+            { name: 'Mist Hairline', hex: '#E1E5EC', token: '--voca-border', role: 'Crisp card & panel borders' },
+            { name: 'Obsidian Ink', hex: '#0B0C0F', token: '--voca-text', role: 'Primary text on light surfaces' },
+            { name: 'Graphite Slate', hex: '#4B5162', token: '--voca-text-muted', role: 'Secondary labels on light surfaces' }
+          ]
+        },
+        {
+          title: 'Voice Pipeline Semantic States',
+          items: [
+            { name: 'Listening', hex: '#FF4D79', token: '--voca-state-listening', role: 'Active microphone capture' },
+            { name: 'Transcribing', hex: '#00D4B4', token: '--voca-state-transcribing', role: 'Whisper inference / audio processing' },
+            { name: 'Ready / Inserted', hex: '#34D399', token: '--voca-state-ready', role: 'Text pasted & pipeline idle-ready' },
+            { name: 'Local Mode', hex: '#7C9BFF', token: '--voca-state-local', role: 'On-device offline model active' },
+            { name: 'Error', hex: '#F87171', token: '--voca-state-error', role: 'Mic permission or engine alert' }
+          ]
+        }
+      ];
+
+      const paletteContainer = document.getElementById('paletteContainer');
+      const toast = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+      }
+
+      paletteGroups.forEach((group) => {
+        const groupEl = document.createElement('div');
+        groupEl.className = 'palette-group';
+
+        const titleEl = document.createElement('h3');
+        titleEl.className = 'palette-group-title';
+        titleEl.textContent = group.title;
+        groupEl.appendChild(titleEl);
+
+        const gridEl = document.createElement('div');
+        gridEl.className = 'swatch-grid';
+
+        group.items.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'swatch-card';
+          const copyVal = item.copy || item.hex;
+          btn.innerHTML = `
+            <div class="swatch-color" style="background:${item.hex};">
+              <span class="swatch-copy-hint">Click to copy</span>
+            </div>
+            <div class="swatch-body">
+              <span class="swatch-name">${item.name}</span>
+              <span class="swatch-hex">${item.hex}</span>
+              <span class="swatch-token">${item.token}</span>
+              <span class="swatch-role">${item.role}</span>
+            </div>
+          `;
+          btn.addEventListener('click', () => {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(copyVal).then(() => showToast(`Copied ${copyVal}`));
+            } else {
+              showToast(copyVal);
+            }
+          });
+          gridEl.appendChild(btn);
+        });
+
+        groupEl.appendChild(gridEl);
+        paletteContainer.appendChild(groupEl);
+      });
+    })();
+  </script>
+</body>
+</html>

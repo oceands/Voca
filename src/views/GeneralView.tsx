@@ -1,0 +1,589 @@
+import React, { useMemo, useState } from 'react';
+import { Check, Search } from 'lucide-react';
+import { SectionPanel, SettingRow, ToggleSwitch } from '../components/SettingsPrimitives';
+import { ShortcutRecorder } from '../components/ShortcutRecorder';
+import { LANGUAGES, SORTED_LANGUAGES } from '../data/languages';
+import { getEngineLabel } from '../data/modelsCatalog';
+import { useVoca } from '../store/VocaContext';
+import type { ShortcutBehavior } from '../types/voca';
+
+const BEHAVIOR_OPTIONS: { value: ShortcutBehavior; label: string; hint: string }[] = [
+  {
+    value: 'smart',
+    label: 'Smart (Hold or Tap)',
+    hint: 'Hold to record and release to stop, or tap once to toggle on and off',
+  },
+  {
+    value: 'hold',
+    label: 'Hold only',
+    hint: 'Hold shortcut while speaking; release to transcribe and paste',
+  },
+  {
+    value: 'toggle',
+    label: 'Toggle only',
+    hint: 'Tap once to start recording, tap again to stop and paste',
+  },
+];
+
+export const GeneralView: React.FC = () => {
+  const {
+    settings,
+    updateSettings,
+    activeModel,
+    activeModelConfig,
+    updateActiveModelConfig,
+    toggleSelectedLanguage,
+    setSelectedLanguages,
+    setActiveNav,
+  } = useVoca();
+
+  const [langQuery, setLangQuery] = useState('');
+
+  const filteredLanguages = useMemo(() => {
+    const q = langQuery.trim().toLowerCase();
+    if (!q) return SORTED_LANGUAGES;
+    return SORTED_LANGUAGES.filter(
+      ({ code, meta }) =>
+        code.toLowerCase().includes(q) ||
+        meta.name.toLowerCase().includes(q) ||
+        meta.nativeName.toLowerCase().includes(q)
+    );
+  }, [langQuery]);
+
+  const g = settings.general;
+  const updateGeneral = (patch: Partial<typeof g>) => {
+    updateSettings((prev) => ({
+      ...prev,
+      general: { ...prev.general, ...patch },
+    }));
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h1
+          className="font-display text-4xl leading-tight tracking-[-0.02em]"
+          style={{ color: 'var(--voca-text)' }}
+        >
+          General
+        </h1>
+        <p className="text-sm mt-1" style={{ color: 'var(--voca-text-muted)' }}>
+          Configure your dictation languages, shortcut behavior, cancellation rules, and active model settings.
+        </p>
+      </div>
+
+      {/* Dictation Languages (moved from Models into General Settings) */}
+      <SectionPanel
+        title="Dictation Languages"
+        description="Choose the languages you dictate in. Models are scored across your selected languages (if more than 5 are selected, Models displays your overall average score)."
+        rightSlot={
+          <div className="flex items-center gap-2">
+            <span
+              className="font-mono-code text-xs px-2.5 py-1 rounded-full"
+              style={{
+                backgroundColor: 'var(--voca-teal-soft)',
+                color: 'var(--voca-teal-text)',
+              }}
+            >
+              {settings.selectedLanguages.length} selected
+            </span>
+            {settings.selectedLanguages.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setSelectedLanguages(['en'])}
+                className="text-xs font-medium px-2.5 py-1 rounded-lg cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--voca-surface-subtle)',
+                  color: 'var(--voca-text-muted)',
+                  border: '1px solid var(--voca-border)',
+                }}
+              >
+                Reset to English
+              </button>
+            )}
+          </div>
+        }
+      >
+        <div className="px-5 py-3 flex items-center gap-2.5">
+          <Search size={15} style={{ color: 'var(--voca-text-subtle)' }} />
+          <input
+            type="text"
+            value={langQuery}
+            onChange={(e) => setLangQuery(e.target.value)}
+            placeholder="Search 29 languages (e.g. English, हिन्दी, Deutsch, 日本語)..."
+            className="w-full bg-transparent outline-none text-sm"
+            style={{ color: 'var(--voca-text)' }}
+          />
+          {langQuery && (
+            <button
+              type="button"
+              onClick={() => setLangQuery('')}
+              className="text-xs cursor-pointer"
+              style={{ color: 'var(--voca-text-muted)' }}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
+        <div className="p-4 max-h-72 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          {filteredLanguages.map(({ code, meta }) => {
+            const active = settings.selectedLanguages.includes(code);
+            return (
+              <button
+                key={code}
+                type="button"
+                onClick={() => toggleSelectedLanguage(code)}
+                className="px-3 py-2.5 rounded-xl text-left flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: active ? 'var(--voca-teal-soft)' : 'var(--voca-surface-subtle)',
+                  border: active
+                    ? '1px solid var(--voca-teal)'
+                    : '1px solid var(--voca-border)',
+                }}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="text-sm font-medium truncate"
+                      dir={meta.direction}
+                      style={{ color: active ? 'var(--voca-text)' : 'var(--voca-text)' }}
+                    >
+                      {meta.nativeName}
+                    </span>
+                    {meta.direction === 'rtl' && (
+                      <span
+                        className="font-mono-code text-xs px-1.5 py-0.5 rounded"
+                        style={{
+                          backgroundColor: 'var(--voca-surface)',
+                          color: 'var(--voca-text-subtle)',
+                        }}
+                      >
+                        RTL
+                      </span>
+                    )}
+                  </div>
+                  <div
+                    className="text-xs truncate"
+                    style={{ color: active ? 'var(--voca-teal-text)' : 'var(--voca-text-muted)' }}
+                  >
+                    {meta.name} · <span className="font-mono-code">{code}</span>
+                  </div>
+                </div>
+
+                <span
+                  className="w-5 h-5 rounded-full flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: active ? 'var(--voca-teal)' : 'transparent',
+                    color: '#0B0C0F',
+                    border: active ? 'none' : '1px solid var(--voca-border-strong)',
+                  }}
+                >
+                  {active && <Check size={12} strokeWidth={2.5} />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </SectionPanel>
+
+      {/* Shortcuts & Behavior */}
+      <SectionPanel
+        title="Dictation Shortcut"
+        description="Customize how you trigger, hold, and cancel transcription."
+      >
+        <SettingRow
+          label="Transcribe shortcut"
+          description="Global shortcut that starts or holds voice capture. Supports modifier-only keys (e.g. Right Alt, Option, Fn)."
+        >
+          <ShortcutRecorder
+            value={g.transcribeShortcut}
+            defaultValue="Ctrl+Shift+Space"
+            onChange={(next) => updateGeneral({ transcribeShortcut: next })}
+          />
+        </SettingRow>
+
+        <SettingRow
+          label="Shortcut behavior"
+          description={BEHAVIOR_OPTIONS.find((b) => b.value === g.shortcutBehavior)?.hint}
+        >
+          <div className="inline-flex rounded-xl p-1 gap-1" style={{ backgroundColor: 'var(--voca-surface-subtle)' }}>
+            {BEHAVIOR_OPTIONS.map((opt) => {
+              const active = g.shortcutBehavior === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => updateGeneral({ shortcutBehavior: opt.value })}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: active ? 'var(--voca-surface)' : 'transparent',
+                    color: active ? 'var(--voca-text)' : 'var(--voca-text-muted)',
+                    border: active ? '1px solid var(--voca-border-strong)' : '1px solid transparent',
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </SettingRow>
+
+        <SettingRow
+          label="Cancel shortcut"
+          description="Aborts active recording without inserting text."
+        >
+          <ShortcutRecorder
+            value={g.cancelShortcut}
+            defaultValue="Escape"
+            onChange={(next) => updateGeneral({ cancelShortcut: next })}
+          />
+        </SettingRow>
+
+        <SettingRow
+          label="Cancel when pressing cancel shortcut"
+          description="Immediately discard audio if the cancel key is pressed."
+        >
+          <ToggleSwitch
+            label="Cancel on cancel shortcut"
+            checked={g.cancelOnShortcut}
+            onChange={(val) => updateGeneral({ cancelOnShortcut: val })}
+          />
+        </SettingRow>
+
+        <SettingRow
+          label="Cancel on accidental short tap (< 250ms)"
+          description="Prevents false triggers when holding Push-to-Talk briefly."
+        >
+          <ToggleSwitch
+            label="Cancel on short tap"
+            checked={g.cancelOnShortTap}
+            onChange={(val) => updateGeneral({ cancelOnShortTap: val })}
+          />
+        </SettingRow>
+
+        <SettingRow
+          label="Cancel when active window changes"
+          description="Discards capture if you switch apps mid-sentence."
+        >
+          <ToggleSwitch
+            label="Cancel on focus change"
+            checked={g.cancelOnFocusChange}
+            onChange={(val) => updateGeneral({ cancelOnFocusChange: val })}
+          />
+        </SettingRow>
+      </SectionPanel>
+
+      {/* Dynamic Model-Specific Settings */}
+      <SectionPanel
+        title={`Model Settings — ${activeModel.name}`}
+        description={`Tailored configuration for the ${getEngineLabel(activeModel.engine)} backend.`}
+        rightSlot={
+          <div className="flex items-center gap-2">
+            <span
+              className="font-mono-code text-xs px-2.5 py-1 rounded-full"
+              style={{
+                backgroundColor: 'var(--voca-teal-soft)',
+                color: 'var(--voca-teal-text)',
+              }}
+            >
+              {getEngineLabel(activeModel.engine)}
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveNav('models')}
+              className="text-xs font-medium px-3 py-1.5 rounded-lg cursor-pointer"
+              style={{
+                backgroundColor: 'var(--voca-surface-subtle)',
+                color: 'var(--voca-text)',
+                border: '1px solid var(--voca-border)',
+              }}
+            >
+              Switch Model
+            </button>
+          </div>
+        }
+      >
+        <SettingRow
+          label="Compute device"
+          description="Hardware backend used for local inference."
+        >
+          <select
+            value={activeModelConfig.computeDevice}
+            onChange={(e) =>
+              updateActiveModelConfig({
+                computeDevice: e.target.value as 'auto' | 'gpu' | 'cpu',
+              })
+            }
+            className="px-3 py-1.5 rounded-lg text-xs font-medium outline-none cursor-pointer"
+            style={{
+              backgroundColor: 'var(--voca-surface-subtle)',
+              color: 'var(--voca-text)',
+              border: '1px solid var(--voca-border-strong)',
+            }}
+          >
+            <option value="auto">Auto (Recommended)</option>
+            <option value="gpu">GPU (DirectML / CUDA / Metal)</option>
+            <option value="cpu">CPU Only</option>
+          </select>
+        </SettingRow>
+
+        <SettingRow
+          label="Primary spoken language"
+          description="Pin a language or let the model auto-detect."
+        >
+          <select
+            value={activeModelConfig.inputLanguage}
+            onChange={(e) =>
+              updateActiveModelConfig({
+                inputLanguage: e.target.value as typeof activeModelConfig.inputLanguage,
+              })
+            }
+            className="px-3 py-1.5 rounded-lg text-xs font-medium outline-none cursor-pointer"
+            style={{
+              backgroundColor: 'var(--voca-surface-subtle)',
+              color: 'var(--voca-text)',
+              border: '1px solid var(--voca-border-strong)',
+            }}
+          >
+            <option value="auto">Auto-detect</option>
+            {activeModel.supportedLanguages.map((code) => {
+              const info = LANGUAGES[code];
+              return (
+                <option key={code} value={code}>
+                  {info.name} ({info.nativeName})
+                </option>
+              );
+            })}
+          </select>
+        </SettingRow>
+
+        {activeModel.translates && (
+          <SettingRow
+            label="Translate speech to English"
+            description="Automatically translate non-English speech during transcription."
+          >
+            <ToggleSwitch
+              label="Translate speech to English"
+              checked={activeModelConfig.translateToEnglish}
+              onChange={(val) => updateActiveModelConfig({ translateToEnglish: val })}
+            />
+          </SettingRow>
+        )}
+
+        {activeModel.livePreview && (
+          <>
+            <SettingRow
+              label="Live streaming preview"
+              description="Emit partial words while you are still speaking."
+            >
+              <ToggleSwitch
+                label="Live streaming preview"
+                checked={activeModelConfig.livePreviewEnabled}
+                onChange={(val) => updateActiveModelConfig({ livePreviewEnabled: val })}
+              />
+            </SettingRow>
+            <SettingRow
+              label="Streaming chunk latency"
+              description={`Emit partial frames every ${activeModelConfig.chunkLatencyMs} ms.`}
+            >
+              <input
+                type="range"
+                min={120}
+                max={600}
+                step={20}
+                value={activeModelConfig.chunkLatencyMs}
+                onChange={(e) =>
+                  updateActiveModelConfig({ chunkLatencyMs: Number(e.target.value) })
+                }
+                className="w-40 accent-[#00D4B4] cursor-pointer"
+              />
+            </SettingRow>
+          </>
+        )}
+
+        {activeModel.engine === 'audio-llm' && (
+          <>
+            <SettingRow
+              label="Model quantization"
+              description="Balance VRAM footprint against transcription fidelity."
+            >
+              <select
+                value={activeModelConfig.quantization}
+                onChange={(e) =>
+                  updateActiveModelConfig({
+                    quantization: e.target.value as 'Q4_K_M' | 'Q8_0' | 'FP16',
+                  })
+                }
+                className="px-3 py-1.5 rounded-lg text-xs font-medium outline-none cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--voca-surface-subtle)',
+                  color: 'var(--voca-text)',
+                  border: '1px solid var(--voca-border-strong)',
+                }}
+              >
+                <option value="Q4_K_M">Q4_K_M (Smallest memory)</option>
+                <option value="Q8_0">Q8_0 (Balanced)</option>
+                <option value="FP16">FP16 (Maximum accuracy)</option>
+              </select>
+            </SettingRow>
+            <SettingRow
+              label="Smart punctuation & casing"
+              description="Use the audio-LLM decoder for natural sentence formatting."
+            >
+              <ToggleSwitch
+                label="Smart punctuation"
+                checked={activeModelConfig.smartPunctuation}
+                onChange={(val) => updateActiveModelConfig({ smartPunctuation: val })}
+              />
+            </SettingRow>
+            <SettingRow
+              label="Vocabulary / style hint"
+              description="Optional context words, product names, or formatting bias."
+            >
+              <input
+                type="text"
+                value={activeModelConfig.stylePrompt}
+                onChange={(e) => updateActiveModelConfig({ stylePrompt: e.target.value })}
+                placeholder="e.g. Voca, Tauri, Rust, TypeScript"
+                className="w-60 px-3 py-1.5 rounded-lg text-xs outline-none"
+                style={{
+                  backgroundColor: 'var(--voca-surface-subtle)',
+                  color: 'var(--voca-text)',
+                  border: '1px solid var(--voca-border-strong)',
+                }}
+              />
+            </SettingRow>
+          </>
+        )}
+
+        {activeModel.engine === 'whisper-ggml' && (
+          <>
+            <SettingRow
+              label="Beam search width"
+              description={`Current beam size: ${activeModelConfig.beamSize} (higher improves accuracy, slower)`}
+            >
+              <input
+                type="range"
+                min={1}
+                max={5}
+                step={1}
+                value={activeModelConfig.beamSize}
+                onChange={(e) =>
+                  updateActiveModelConfig({ beamSize: Number(e.target.value) })
+                }
+                className="w-40 accent-[#00D4B4] cursor-pointer"
+              />
+            </SettingRow>
+            <SettingRow
+              label="Sampling temperature"
+              description={`Current temperature: ${activeModelConfig.temperature.toFixed(1)}`}
+            >
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.1}
+                value={activeModelConfig.temperature}
+                onChange={(e) =>
+                  updateActiveModelConfig({ temperature: Number(e.target.value) })
+                }
+                className="w-40 accent-[#00D4B4] cursor-pointer"
+              />
+            </SettingRow>
+            <SettingRow
+              label="Silero VAD pre-filter"
+              description="Skip silent segments before Whisper decoding to prevent hallucinations."
+            >
+              <ToggleSwitch
+                label="Silero VAD pre-filter"
+                checked={activeModelConfig.vadFilter}
+                onChange={(val) => updateActiveModelConfig({ vadFilter: val })}
+              />
+            </SettingRow>
+            <SettingRow
+              label="Initial prompt"
+              description="Seed Whisper with custom jargon or proper nouns."
+            >
+              <input
+                type="text"
+                value={activeModelConfig.initialPrompt}
+                onChange={(e) => updateActiveModelConfig({ initialPrompt: e.target.value })}
+                placeholder="Custom vocabulary..."
+                className="w-60 px-3 py-1.5 rounded-lg text-xs outline-none"
+                style={{
+                  backgroundColor: 'var(--voca-surface-subtle)',
+                  color: 'var(--voca-text)',
+                  border: '1px solid var(--voca-border-strong)',
+                }}
+              />
+            </SettingRow>
+          </>
+        )}
+
+        {(activeModel.engine === 'onnx-tdt' || activeModel.engine === 'onnx-ctc') && (
+          <>
+            <SettingRow
+              label="Decoding strategy"
+              description="Greedy is fastest; Modified Beam searches alternative paths."
+            >
+              <select
+                value={activeModelConfig.decodingStrategy}
+                onChange={(e) =>
+                  updateActiveModelConfig({
+                    decodingStrategy: e.target.value as 'greedy' | 'beam',
+                  })
+                }
+                className="px-3 py-1.5 rounded-lg text-xs font-medium outline-none cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--voca-surface-subtle)',
+                  color: 'var(--voca-text)',
+                  border: '1px solid var(--voca-border-strong)',
+                }}
+              >
+                <option value="greedy">Greedy Search (Fastest)</option>
+                <option value="beam">Modified Beam Search</option>
+              </select>
+            </SettingRow>
+            <SettingRow
+              label="Inverse text normalization (ITN)"
+              description="Format spoken numbers, dates, and currency automatically."
+            >
+              <ToggleSwitch
+                label="Inverse text normalization"
+                checked={activeModelConfig.itn}
+                onChange={(val) => updateActiveModelConfig({ itn: val })}
+              />
+            </SettingRow>
+            <SettingRow
+              label="Word-level timestamps"
+              description="Retain per-token timing offsets for editing."
+            >
+              <ToggleSwitch
+                label="Word-level timestamps"
+                checked={activeModelConfig.wordTimestamps}
+                onChange={(val) => updateActiveModelConfig({ wordTimestamps: val })}
+              />
+            </SettingRow>
+            <SettingRow
+              label="CPU worker threads"
+              description={`Using ${activeModelConfig.cpuThreads} inference threads`}
+            >
+              <input
+                type="range"
+                min={1}
+                max={12}
+                step={1}
+                value={activeModelConfig.cpuThreads}
+                onChange={(e) =>
+                  updateActiveModelConfig({ cpuThreads: Number(e.target.value) })
+                }
+                className="w-40 accent-[#00D4B4] cursor-pointer"
+              />
+            </SettingRow>
+          </>
+        )}
+      </SectionPanel>
+    </div>
+  );
+};

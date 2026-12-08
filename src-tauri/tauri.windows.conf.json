@@ -1,0 +1,15 @@
+{
+  "bundle": {
+    "resources": {
+      "resources": "resources",
+      "transcribe-libs": "."
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false,
+        "installerHooks": "nsis/hooks.nsh"
+      }
+    }
+  }
+}

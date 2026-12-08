@@ -1,0 +1,165 @@
+{
+  "name": "Voca Brand Design Tokens — Acoustic Blossom",
+  "version": "2.2.0",
+  "colors": {
+    "brand": {
+      "teal": {
+        "value": "#00D4B4",
+        "name": "Electric Teal",
+        "role": "Primary cymatic core & resonance accent"
+      },
+      "rose": {
+        "value": "#FF4D79",
+        "name": "Soft Rose",
+        "role": "Harmonic counter-wave & live microphone pulse"
+      }
+    },
+    "dark": {
+      "themeName": "Obsidian",
+      "bg": "#0B0C0F",
+      "surface": "#13151B",
+      "surfaceSubtle": "#1C1F28",
+      "border": "rgba(248, 249, 250, 0.09)",
+      "borderStrong": "rgba(248, 249, 250, 0.16)",
+      "text": "#F8F9FA",
+      "textMuted": "#A4AAB8",
+      "textSubtle": "#878E9E",
+      "tealHover": "#2CE6C8",
+      "tealText": "#2CE6C8",
+      "tealSoft": "rgba(0, 212, 180, 0.14)",
+      "roseHover": "#FF6B90",
+      "roseText": "#FF6B90",
+      "roseSoft": "rgba(255, 77, 121, 0.14)"
+    },
+    "light": {
+      "themeName": "Pearl",
+      "bg": "#F8F9FA",
+      "surface": "#FFFFFF",
+      "surfaceSubtle": "#EFF1F5",
+      "border": "#E1E5EC",
+      "borderStrong": "#CBD2DE",
+      "text": "#0B0C0F",
+      "textMuted": "#4B5162",
+      "textSubtle": "#5E6577",
+      "teal": "#00B89C",
+      "tealHover": "#009A82",
+      "tealText": "#007A68",
+      "tealSoft": "rgba(0, 184, 156, 0.11)",
+      "rose": "#E63963",
+      "roseHover": "#C81E4B",
+      "roseText": "#C81E4B",
+      "roseSoft": "rgba(230, 57, 99, 0.10)"
+    },
+    "states": {
+      "listening": {
+        "dark": "#FF4D79",
+        "light": "#D92654",
+        "role": "Active microphone capture & recording"
+      },
+      "transcribing": {
+        "dark": "#00D4B4",
+        "light": "#007A68",
+        "role": "Audio processing & Whisper inference"
+      },
+      "ready": {
+        "dark": "#34D399",
+        "light": "#0F8A5F",
+        "role": "Text inserted / pipeline ready"
+      },
+      "local": {
+        "dark": "#7C9BFF",
+        "light": "#3B5BDB",
+        "role": "Offline / local-only model indicator"
+      },
+      "error": {
+        "dark": "#F87171",
+        "light": "#DC2626",
+        "role": "Microphone permission or engine error"
+      }
+    }
+  },
+  "typography": {
+    "families": {
+      "display": "'Instrument Serif', Georgia, 'Times New Roman', serif",
+      "sans": "'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "mono": "'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace"
+    },
+    "weights": {
+      "regular": 400,
+      "medium": 500,
+      "semibold": 600,
+      "bold": 700
+    },
+    "scale": {
+      "display": {
+        "font": "display",
+        "size": "56px",
+        "lineHeight": "1.02",
+        "letterSpacing": "-0.025em",
+        "weight": 400
+      },
+      "h1": {
+        "font": "display",
+        "size": "38px",
+        "lineHeight": "1.08",
+        "letterSpacing": "-0.02em",
+        "weight": 400
+      },
+      "h2": {
+        "font": "display",
+        "size": "28px",
+        "lineHeight": "1.14",
+        "letterSpacing": "-0.015em",
+        "weight": 400
+      },
+      "h3": {
+        "font": "sans",
+        "size": "20px",
+        "lineHeight": "1.30",
+        "letterSpacing": "-0.015em",
+        "weight": 600
+      },
+      "bodyLg": {
+        "font": "sans",
+        "size": "17px",
+        "lineHeight": "1.55",
+        "letterSpacing": "-0.005em",
+        "weight": 400
+      },
+      "body": {
+        "font": "sans",
+        "size": "15px",
+        "lineHeight": "1.55",
+        "letterSpacing": "0em",
+        "weight": 400
+      },
+      "caption": {
+        "font": "sans",
+        "size": "13px",
+        "lineHeight": "1.45",
+        "letterSpacing": "0.01em",
+        "weight": 500
+      },
+      "micro": {
+        "font": "mono",
+        "size": "12px",
+        "lineHeight": "1.35",
+        "letterSpacing": "0.06em",
+        "weight": 500
+      }
+    }
+  },
+  "radii": {
+    "sm": "6px",
+    "md": "12px",
+    "lg": "18px",
+    "pill": "9999px",
+    "squircle": "28px"
+  },
+  "animation": {
+    "cymaticCycleDuration": "5.2s",
+    "cymaticEasing": "cubic-bezier(0.45, 0, 0.55, 1)",
+    "blossomPulseDuration": "2.6s",
+    "pearlPulseDuration": "2.6s"
+  }
+}

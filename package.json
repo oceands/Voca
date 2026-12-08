@@ -1,0 +1,33 @@
+{
+  "name": "voca",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Open-source local-first desktop voice dictation powered by Rust and TypeScript",
+  "scripts": {
+    "dev": "vite",
+    "dev:app": "tauri dev",
+    "build": "tsc -b && vite build",
+    "build:exe": "tauri build",
+    "preview": "vite preview",
+    "check:ui": "tsc -b",
+    "check:rust": "cargo check --manifest-path src-tauri/Cargo.toml",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.2.0",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@tauri-apps/cli": "^2.2.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.1.0"
+  }
+}
