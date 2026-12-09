@@ -1,12 +1,17 @@
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, SubmenuBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
+use tauri_specta::Event;
 
-use crate::downloader::{all_models, is_model_installed};
-use crate::notices::NoticeLevel;
+use crate::events::SettingsChangedEvent;
+use crate::managers::{HistoryManager, ModelManager};
+use crate::notices::{NoticeCenter, NoticeCode, NoticeLevel};
+use crate::pipeline::DictationCoordinator;
+use crate::platform::webview::set_macos_dock_visible;
+use crate::settings::SettingsManager;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayVisualState {
@@ -39,7 +44,7 @@ fn is_light_taskbar() -> bool {
     {
         use windows::core::w;
         use windows::Win32::Foundation::ERROR_SUCCESS;
-        use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
+        use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
 
         let mut value: u32 = 0;
         let mut size: u32 = std::mem::size_of::<u32>() as u32;
@@ -62,7 +67,6 @@ fn is_light_taskbar() -> bool {
     }
 }
 
-/// Renders a crisp 32x32 Acoustic Blossom icon (4096 RGBA bytes) matching Voca's monochrome SVG.
 pub fn render_tray_icon_rgba(state: TrayVisualState, light_surface: bool) -> Vec<u8> {
     const SIZE: usize = 32;
     let mut rgba = vec![0u8; SIZE * SIZE * 4];
@@ -84,7 +88,6 @@ pub fn render_tray_icon_rgba(state: TrayVisualState, light_surface: bool) -> Vec
 
     for y in 0..SIZE {
         for x in 0..SIZE {
-            // Supersample 3x3 for smooth antialiased edges
             let mut covered = 0usize;
             for sy in 0..3 {
                 for sx in 0..3 {
@@ -141,7 +144,10 @@ fn resolve_state_from_notices(
     has_warning_or_error: bool,
 ) -> TrayVisualState {
     if let Some(active) = activity {
-        if matches!(active, TrayVisualState::Recording | TrayVisualState::Transcribing) {
+        if matches!(
+            active,
+            TrayVisualState::Recording | TrayVisualState::Transcribing
+        ) {
             return active;
         }
     }
@@ -153,11 +159,13 @@ fn resolve_state_from_notices(
 }
 
 fn resolve_visual_state(
-    app: &AppHandle,
     override_state: Option<TrayVisualState>,
     has_warning_or_error: bool,
 ) -> TrayVisualState {
-    let activity = if let Ok(mut guard) = CURRENT_ACTIVITY_STATE.lock() {
+    let activity = {
+        let mut guard = CURRENT_ACTIVITY_STATE
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         if let Some(explicit) = override_state {
             *guard = match explicit {
                 TrayVisualState::Idle => None,
@@ -165,12 +173,28 @@ fn resolve_visual_state(
             };
         }
         *guard
-    } else {
-        None
     };
 
-    let _ = app;
     resolve_state_from_notices(activity, has_warning_or_error)
+}
+
+fn notice_short_label(code: NoticeCode) -> &'static str {
+    match code {
+        NoticeCode::MicrophoneSilent => "Microphone silent",
+        NoticeCode::MicrophoneUnavailable => "Microphone unavailable",
+        NoticeCode::MicPermissionDenied => "Mic permission required",
+        NoticeCode::ModelMissing => "Model not downloaded",
+        NoticeCode::ModelLoadFailed => "Model load error",
+        NoticeCode::TranscriptionFailed => "Transcription error",
+        NoticeCode::PasteBlockedByAdmin => "Saved in History (elevated target app)",
+        NoticeCode::PasteFallbackClipboard => "Copied to clipboard",
+        NoticeCode::ShortcutRegistrationFailed => "Global shortcut unavailable",
+        NoticeCode::PermissionRequired => "Permissions needed",
+        NoticeCode::SettingsRecovered => "Settings recovered",
+        NoticeCode::DownloadFailed => "Download failed",
+        NoticeCode::PolishFallback => "AI polish fallback used",
+        NoticeCode::EngineCrash => "Worker process restarted",
+    }
 }
 
 struct TraySnapshot {
@@ -184,26 +208,22 @@ struct TraySnapshot {
     rgba_icon: Vec<u8>,
 }
 
-fn collect_tray_snapshot(
-    app: &AppHandle,
-    override_state: Option<TrayVisualState>,
-) -> TraySnapshot {
-    let state = app.state::<crate::VocaState>();
-    let cfg = state.current_settings();
-    let notices = state.notices.list();
+fn collect_tray_snapshot(app: &AppHandle, override_state: Option<TrayVisualState>) -> TraySnapshot {
+    let settings_mgr = app.state::<Arc<SettingsManager>>();
+    let notices_center = app.state::<Arc<NoticeCenter>>();
+    let history_mgr = app.state::<Arc<HistoryManager>>();
+    let model_mgr = app.state::<Arc<ModelManager>>();
+
+    let cfg = settings_mgr.snapshot();
+    let notices = notices_center.list();
     let has_warning_or_error = notices
         .iter()
         .any(|n| matches!(n.level, NoticeLevel::Error | NoticeLevel::Warning));
 
-    let visual = resolve_visual_state(app, override_state, has_warning_or_error);
+    let visual = resolve_visual_state(override_state, has_warning_or_error);
 
     let status_text = if let Some(first_notice) = notices.first() {
-        let short: String = first_notice.message.chars().take(54).collect();
-        if first_notice.message.chars().count() > 54 {
-            format!("Warning: {short}…")
-        } else {
-            format!("Warning: {short}")
-        }
+        format!("Warning: {}", notice_short_label(first_notice.code))
     } else {
         match visual {
             TrayVisualState::Recording => "Voca — Recording…".to_string(),
@@ -219,9 +239,8 @@ fn collect_tray_snapshot(
         "Start Dictation"
     };
 
-    let copy_last_enabled = state
-        .history
-        .list(Some(1), None)
+    let copy_last_enabled = history_mgr
+        .list(Some(1), Some(0))
         .unwrap_or_default()
         .into_iter()
         .any(|e| {
@@ -229,13 +248,7 @@ fn collect_tray_snapshot(
             !trimmed.is_empty() && !trimmed.starts_with("[Transcription failed")
         });
 
-    let models_dir = state.models_dir();
-    let installed_model_ids = all_models()
-        .iter()
-        .filter(|spec| is_model_installed(&models_dir, &spec.id))
-        .map(|spec| spec.id.clone())
-        .collect();
-
+    let installed_model_ids = model_mgr.list_installed().unwrap_or_default();
     let rgba_icon = render_tray_icon_rgba(visual, is_light_taskbar());
 
     TraySnapshot {
@@ -298,7 +311,7 @@ fn build_tray_menu(app: &AppHandle, snap: &TraySnapshot) -> tauri::Result<Menu<t
 fn handle_tray_menu_event(app: &AppHandle, id: &str) {
     match id {
         "show" => {
-            crate::set_macos_dock_visible(app, true);
+            set_macos_dock_visible(app, true);
             if let Some(win) = app.get_webview_window("main") {
                 let _ = win.unminimize();
                 let _ = win.show();
@@ -306,11 +319,11 @@ fn handle_tray_menu_event(app: &AppHandle, id: &str) {
             }
         }
         "toggle" => {
-            app.state::<crate::VocaState>().coordinator.toggle();
+            app.state::<Arc<DictationCoordinator>>().toggle();
         }
         "copy-last" => {
-            let state = app.state::<crate::VocaState>();
-            if let Ok(entries) = state.history.list(Some(10), None) {
+            let history_mgr = app.state::<Arc<HistoryManager>>();
+            if let Ok(entries) = history_mgr.list(Some(10), Some(0)) {
                 if let Some(entry) = entries.into_iter().find(|e| {
                     let trimmed = e.text.trim();
                     !trimmed.is_empty() && !trimmed.starts_with("[Transcription failed")
@@ -326,28 +339,19 @@ fn handle_tray_menu_event(app: &AppHandle, id: &str) {
         }
         other if other.starts_with("model::") => {
             let model_id = other.trim_start_matches("model::").to_string();
-            let state = app.state::<crate::VocaState>();
-            let mut next = state.current_settings();
-            if next.selected_model_id != model_id {
-                next.selected_model_id = model_id;
-                {
-                    if let Ok(_guard) = state.io_lock.lock() {
-                        let _ = state.ensure_dirs();
-                        let _ = next.save_to_path(&state.settings_path());
-                    }
+            let settings_mgr = app.state::<Arc<SettingsManager>>();
+            if let Ok((prev, next)) = settings_mgr.set_selected_model(model_id) {
+                if prev.selected_model_id != next.selected_model_id {
+                    let _ = SettingsChangedEvent(next).emit(app);
+                    refresh_tray(app, None);
                 }
-                if let Ok(mut guard) = state.settings.write() {
-                    *guard = next.clone();
-                }
-                let _ = app.emit("voca://settings-changed", next);
-                refresh_tray(app, None);
             }
         }
         _ => {}
     }
 }
 
-pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
+pub fn setup_tray(app: &AppHandle, show_tray: bool) -> tauri::Result<()> {
     let snap = collect_tray_snapshot(app, Some(TrayVisualState::Idle));
     let menu = build_tray_menu(app, &snap)?;
     let icon = Image::new_owned(snap.rgba_icon.clone(), 32, 32);
@@ -364,7 +368,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
             } = event
             {
                 let app = tray.app_handle();
-                crate::set_macos_dock_visible(app, true);
+                set_macos_dock_visible(app, true);
                 if let Some(win) = app.get_webview_window("main") {
                     let _ = win.unminimize();
                     let _ = win.show();
@@ -387,12 +391,6 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     }
 
     let tray = tray_builder.build(app)?;
-
-    let show_tray = app
-        .state::<crate::VocaState>()
-        .current_settings()
-        .advanced
-        .show_tray;
     let _ = tray.set_visible(show_tray);
     Ok(())
 }
@@ -444,8 +442,14 @@ mod tests {
 
     #[test]
     fn resolves_warning_over_idle_when_notice_active() {
-        assert_eq!(resolve_state_from_notices(None, true), TrayVisualState::Warning);
-        assert_eq!(resolve_state_from_notices(None, false), TrayVisualState::Idle);
+        assert_eq!(
+            resolve_state_from_notices(None, true),
+            TrayVisualState::Warning
+        );
+        assert_eq!(
+            resolve_state_from_notices(None, false),
+            TrayVisualState::Idle
+        );
         assert_eq!(
             resolve_state_from_notices(Some(TrayVisualState::Recording), true),
             TrayVisualState::Recording

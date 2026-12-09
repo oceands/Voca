@@ -1,128 +1,107 @@
-use std::fs;
 use std::sync::Arc;
-use std::time::Duration;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, State};
+use tauri_specta::Event;
 
-use crate::downloader::{
-    all_models, download_model_files, ensure_silero_vad, is_model_installed,
-    list_partial_models as scan_partial_models, model_spec, DownloadHandle,
-};
-use crate::notices::NoticeSource;
-use crate::VocaState;
+use crate::catalog::{catalog, CatalogRoot};
+use crate::engine::DeviceInfo;
+use crate::events::ModelUnloadedEvent;
+use crate::managers::{ModelManager, TranscriptionManager};
+use crate::notices::{AppNotice, NoticeCenter, NoticeCode, NoticeLevel, NoticeSource};
+use crate::platform::tray;
 
 #[tauri::command]
-pub fn list_installed_models(state: State<'_, VocaState>) -> Result<Vec<String>, String> {
-    state.ensure_dirs()?;
-    let models_dir = state.models_dir();
-    let mut ids: Vec<String> = all_models()
-        .iter()
-        .filter(|spec| is_model_installed(&models_dir, &spec.id))
-        .map(|spec| spec.id.clone())
-        .collect();
+#[specta::specta]
+pub fn get_model_catalog() -> CatalogRoot {
+    catalog().clone()
+}
 
-    if let Ok(entries) = fs::read_dir(&models_dir) {
-        for entry in entries.flatten() {
-            if let Some(name) = entry.file_name().to_str() {
-                if name != "vad"
-                    && !ids.iter().any(|existing| existing == name)
-                    && is_model_installed(&models_dir, name)
-                {
-                    ids.push(name.to_string());
-                }
+#[tauri::command]
+#[specta::specta]
+pub async fn probe_compute_devices(
+    transcription: State<'_, Arc<TranscriptionManager>>,
+) -> Result<Vec<DeviceInfo>, String> {
+    let mgr = Arc::clone(&transcription);
+    tokio::task::spawn_blocking(move || mgr.probe_devices())
+        .await
+        .map_err(|e| format!("Hardware probe task failed: {e}"))?
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn list_installed_models(models: State<'_, Arc<ModelManager>>) -> Result<Vec<String>, String> {
+    models.list_installed()
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn list_partial_models(models: State<'_, Arc<ModelManager>>) -> Result<Vec<String>, String> {
+    models.list_partial()
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn download_model(
+    app: AppHandle,
+    models: State<'_, Arc<ModelManager>>,
+    notices: State<'_, Arc<NoticeCenter>>,
+    model_id: String,
+) -> Result<(), String> {
+    let res = models.download(&app, &model_id).await;
+    match &res {
+        Ok(()) => {
+            notices.clear(Some(&app), NoticeSource::Model);
+            tray::refresh_tray(&app, None);
+        }
+        Err(err) => {
+            if !err.to_lowercase().contains("cancelled") {
+                notices.set(
+                    Some(&app),
+                    AppNotice::new(
+                        NoticeCode::DownloadFailed,
+                        NoticeLevel::Error,
+                        NoticeSource::Model,
+                        Some(err.clone()),
+                    ),
+                );
             }
         }
     }
-    Ok(ids)
-}
-
-#[tauri::command]
-pub fn list_partial_models(state: State<'_, VocaState>) -> Result<Vec<String>, String> {
-    state.ensure_dirs()?;
-    Ok(scan_partial_models(&state.models_dir()))
-}
-
-#[tauri::command]
-pub async fn download_model(
-    app: AppHandle,
-    state: State<'_, VocaState>,
-    model_id: String,
-) -> Result<(), String> {
-    state.ensure_dirs()?;
-    let _spec = model_spec(&model_id)
-        .ok_or_else(|| format!("Model '{model_id}' is not registered in models-registry.json."))?;
-
-    let handle = DownloadHandle::new();
-    {
-        let mut downloads = state.active_downloads.lock().map_err(|e| e.to_string())?;
-        if downloads.contains_key(&model_id) {
-            return Ok(());
-        }
-        downloads.insert(model_id.clone(), handle.clone());
-    }
-
-    let models_dir = state.models_dir();
-    let res = download_model_files(&app, &model_id, &models_dir, Arc::clone(&handle.cancel)).await;
-
-    if let Ok(mut downloads) = state.active_downloads.lock() {
-        downloads.remove(&model_id);
-    }
-    handle.done.notify_waiters();
-
-    if res.is_ok() {
-        state.notices.clear(Some(&app), NoticeSource::Model);
-        let _ = ensure_silero_vad(&app, &models_dir).await;
-        crate::tray::refresh_tray(&app, None);
-    }
-
     res
 }
 
 #[tauri::command]
-pub fn cancel_model_download(state: State<'_, VocaState>, model_id: String) -> Result<(), String> {
-    let downloads = state.active_downloads.lock().map_err(|e| e.to_string())?;
-    if let Some(handle) = downloads.get(&model_id) {
-        handle.cancel.cancel();
-    }
-    Ok(())
-}
-
-#[tauri::command]
-pub async fn delete_model_files(
-    app: AppHandle,
-    state: State<'_, VocaState>,
+#[specta::specta]
+pub fn cancel_model_download(
+    models: State<'_, Arc<ModelManager>>,
     model_id: String,
 ) -> Result<(), String> {
-    state.ensure_dirs()?;
-
-    let in_flight = state
-        .active_downloads
-        .lock()
-        .ok()
-        .and_then(|downloads| downloads.get(&model_id).cloned());
-    if let Some(handle) = in_flight {
-        handle.cancel.cancel();
-        let _ = tokio::time::timeout(Duration::from_secs(3), handle.done.notified()).await;
-    }
-
-    if state.engine.unload_if_loaded(&model_id) {
-        let _ = app.emit("voca://model-unloaded", ());
-    }
-
-    let target = state.models_dir().join(&model_id);
-    if target.exists() {
-        if target.is_dir() {
-            fs::remove_dir_all(&target).map_err(|e| e.to_string())?;
-        } else {
-            fs::remove_file(&target).map_err(|e| e.to_string())?;
-        }
-    }
-    crate::tray::refresh_tray(&app, None);
+    models.cancel_download(&model_id);
     Ok(())
 }
 
 #[tauri::command]
-pub fn unload_active_model(app: AppHandle, state: State<'_, VocaState>) -> Result<(), String> {
-    state.engine.unload_all();
-    let _ = app.emit("voca://model-unloaded", ());
+#[specta::specta]
+pub async fn delete_model_files(
+    app: AppHandle,
+    models: State<'_, Arc<ModelManager>>,
+    transcription: State<'_, Arc<TranscriptionManager>>,
+    model_id: String,
+) -> Result<(), String> {
+    if transcription.unload_if_loaded(&model_id) {
+        let _ = ModelUnloadedEvent(Some(model_id.clone())).emit(&app);
+    }
+    models.delete_files(&model_id).await?;
+    tray::refresh_tray(&app, None);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn unload_active_model(
+    app: AppHandle,
+    transcription: State<'_, Arc<TranscriptionManager>>,
+) -> Result<(), String> {
+    let prev = transcription.unload_all();
+    let _ = ModelUnloadedEvent(prev).emit(&app);
     Ok(())
 }

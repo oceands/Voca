@@ -6,10 +6,13 @@ use rubato::{
     SincInterpolationType, WindowFunction,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
+use tauri_specta::Event;
+
+use crate::events::AudioLevelsEvent;
 
 const TARGET_SAMPLE_RATE: u32 = 16_000;
 const LAZY_CLOSE_IDLE_SECS: u64 = 30;
@@ -111,7 +114,7 @@ impl AudioCapture {
 
         // Reuse warm stream if it matches the selected device
         let reused_ctrl = {
-            let mut guard = self.session.lock().map_err(|e| e.to_string())?;
+            let mut guard = self.session.lock().unwrap_or_else(PoisonError::into_inner);
             let can_reuse = guard
                 .as_ref()
                 .map(|s| {
@@ -149,19 +152,17 @@ impl AudioCapture {
                     live_pcm_tx: live_pcm_tx.take(),
                 })
                 .is_ok()
+                && ready_rx.recv_timeout(Duration::from_secs(2)).is_ok()
             {
-                if ready_rx.recv_timeout(Duration::from_secs(2)).is_ok() {
-                    self.recording_flag.store(true, Ordering::Relaxed);
-                    return Ok(());
-                }
+                self.recording_flag.store(true, Ordering::Relaxed);
+                return Ok(());
             }
             // Fall through to cold open if warm stream died
-            if let Ok(mut guard) = self.session.lock() {
-                if let Some(mut dead) = guard.take() {
-                    let _ = dead.ctrl_tx.send(CaptureControl::Shutdown);
-                    if let Some(jh) = dead.join_handle.take() {
-                        let _ = jh.join();
-                    }
+            let mut guard = self.session.lock().unwrap_or_else(PoisonError::into_inner);
+            if let Some(mut dead) = guard.take() {
+                let _ = dead.ctrl_tx.send(CaptureControl::Shutdown);
+                if let Some(jh) = dead.join_handle.take() {
+                    let _ = jh.join();
                 }
             }
         }
@@ -195,7 +196,7 @@ impl AudioCapture {
             Ok(Ok(())) => {
                 let _ = ready_rx.recv_timeout(Duration::from_secs(2));
                 self.recording_flag.store(true, Ordering::Relaxed);
-                let mut guard = self.session.lock().map_err(|e| e.to_string())?;
+                let mut guard = self.session.lock().unwrap_or_else(PoisonError::into_inner);
                 *guard = Some(WarmCaptureSession {
                     device_label: label,
                     mode,
@@ -222,7 +223,7 @@ impl AudioCapture {
     pub fn stop(&self, cancelled: bool) -> Result<CaptureResult, String> {
         self.recording_flag.store(false, Ordering::Relaxed);
         let ctrl_tx = {
-            let mut guard = self.session.lock().map_err(|e| e.to_string())?;
+            let mut guard = self.session.lock().unwrap_or_else(PoisonError::into_inner);
             let Some(sess) = guard.as_mut() else {
                 return Ok(CaptureResult {
                     samples_16k: Vec::new(),
@@ -259,10 +260,7 @@ impl AudioCapture {
         if self.is_recording() {
             return;
         }
-        let mut guard = match self.session.lock() {
-            Ok(g) => g,
-            Err(_) => return,
-        };
+        let mut guard = self.session.lock().unwrap_or_else(PoisonError::into_inner);
         let should_drop = guard
             .as_ref()
             .map(|s| {
@@ -283,6 +281,7 @@ impl AudioCapture {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run_capture_worker(
     device_label: String,
     mode: CaptureMode,
@@ -298,7 +297,9 @@ fn run_capture_worker(
     let device = if device_label != "System Default Microphone" {
         host.input_devices()
             .ok()
-            .and_then(|mut devs| devs.find(|d| d.name().map(|n| n == device_label).unwrap_or(false)))
+            .and_then(|mut devs| {
+                devs.find(|d| d.name().map(|n| n == device_label).unwrap_or(false))
+            })
             .or_else(|| host.default_input_device())
     } else {
         host.default_input_device()
@@ -394,7 +395,10 @@ fn run_capture_worker(
                 let mono: Vec<f32> = data
                     .chunks(channels)
                     .map(|frame| {
-                        frame.iter().map(|&s| s as f32 / i16::MAX as f32).sum::<f32>()
+                        frame
+                            .iter()
+                            .map(|&s| s as f32 / i16::MAX as f32)
+                            .sum::<f32>()
                             / channels as f32
                     })
                     .collect();
@@ -525,8 +529,9 @@ fn run_capture_worker(
             }
             Err(mpsc::RecvTimeoutError::Timeout) => {
                 if is_recording.load(Ordering::Relaxed) {
-                    if let (Some(app), Ok(lv)) = (current_app.as_ref(), latest_levels.lock()) {
-                        let _ = app.emit("voca://audio-levels", lv.clone());
+                    if let Some(app) = current_app.as_ref() {
+                        let lv = latest_levels.lock().unwrap_or_else(PoisonError::into_inner);
+                        let _ = AudioLevelsEvent(lv.clone()).emit(app);
                     }
                     if let Some(tx) = current_live_tx.as_ref() {
                         let chunk = live_buf.lock().ok().and_then(|mut g| {
@@ -570,20 +575,17 @@ pub fn resample_to_16k(input: &[f32], in_rate: u32) -> Vec<f32> {
     if let Ok(resampled) = resample_with_fft(input, in_rate as usize, TARGET_SAMPLE_RATE as usize) {
         return resampled;
     }
-    if let Ok(resampled) = resample_with_sinc(input, in_rate as usize, TARGET_SAMPLE_RATE as usize) {
+    if let Ok(resampled) = resample_with_sinc(input, in_rate as usize, TARGET_SAMPLE_RATE as usize)
+    {
         return resampled;
     }
 
     resample_linear_fallback(input, in_rate)
 }
 
-fn resample_with_fft(
-    input: &[f32],
-    in_rate: usize,
-    out_rate: usize,
-) -> Result<Vec<f32>, String> {
-    let mut resampler = Fft::<f32>::new(in_rate, out_rate, 1024, 1, FixedSync::Input)
-        .map_err(|e| e.to_string())?;
+fn resample_with_fft(input: &[f32], in_rate: usize, out_rate: usize) -> Result<Vec<f32>, String> {
+    let mut resampler =
+        Fft::<f32>::new(in_rate, out_rate, 1024, 1, FixedSync::Input).map_err(|e| e.to_string())?;
     let in_buf = InterleavedSlice::new(input, 1, input.len()).map_err(|e| e.to_string())?;
     let out_cap = resampler.process_all_needed_output_len(input.len());
     let mut out_data = vec![vec![0.0_f32; out_cap]];
@@ -596,11 +598,7 @@ fn resample_with_fft(
     Ok(std::mem::take(&mut out_data[0]))
 }
 
-fn resample_with_sinc(
-    input: &[f32],
-    in_rate: usize,
-    out_rate: usize,
-) -> Result<Vec<f32>, String> {
+fn resample_with_sinc(input: &[f32], in_rate: usize, out_rate: usize) -> Result<Vec<f32>, String> {
     let ratio = out_rate as f64 / in_rate as f64;
     let params = SincInterpolationParameters {
         sinc_len: 128,

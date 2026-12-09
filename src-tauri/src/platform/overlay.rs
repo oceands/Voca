@@ -1,10 +1,13 @@
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, OnceLock, PoisonError};
 use std::thread;
 use std::time::Duration;
 
 use enigo::{Enigo, Mouse, Settings};
 use tauri::{AppHandle, LogicalSize, Manager, Monitor, PhysicalPosition, Size, WebviewWindow};
+
+const IDLE_DOCK_W: f64 = 84.0;
+const IDLE_DOCK_H: f64 = 26.0;
 
 static OVERLAY_GEN: AtomicU64 = AtomicU64::new(0);
 static LAST_CURSOR_ANCHOR: OnceLock<Mutex<Option<(i32, i32)>>> = OnceLock::new();
@@ -51,6 +54,7 @@ fn find_monitor_for_point(win: &WebviewWindow, pt: Option<(i32, i32)>) -> Option
     win.primary_monitor().ok().flatten()
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn compute_pill_origin(
     work_x: i32,
     work_y: i32,
@@ -155,8 +159,45 @@ mod macos_panel {
     }
 }
 
+fn idle_anchor_position(position: &str) -> &str {
+    if position == "near-cursor" {
+        "bottom-center"
+    } else {
+        position
+    }
+}
+
 pub fn init_pill_window(pill: &WebviewWindow) {
     let _ = pill.set_shadow(false);
+    #[cfg(windows)]
+    {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            GetWindowLongPtrW, SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE, SWP_FRAMECHANGED,
+            SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WS_EX_NOACTIVATE,
+            WS_EX_TOOLWINDOW,
+        };
+
+        if let Ok(hwnd) = pill.hwnd() {
+            let hwnd = HWND(hwnd.0);
+            unsafe {
+                let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+                let desired = style | (WS_EX_NOACTIVATE.0 as isize) | (WS_EX_TOOLWINDOW.0 as isize);
+                if desired != style {
+                    let _ = SetWindowLongPtrW(hwnd, GWL_EXSTYLE, desired);
+                    let _ = SetWindowPos(
+                        hwnd,
+                        None,
+                        0,
+                        0,
+                        0,
+                        0,
+                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+                    );
+                }
+            }
+        }
+    }
     #[cfg(target_os = "macos")]
     {
         let _ = macos_panel::ensure_panel(pill);
@@ -166,7 +207,7 @@ pub fn init_pill_window(pill: &WebviewWindow) {
 #[cfg(windows)]
 fn apply_topmost_no_activate(pill: &WebviewWindow) {
     use windows::Win32::UI::WindowsAndMessaging::{
-        HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SetWindowPos,
+        SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW,
     };
 
     if let Ok(hwnd) = pill.hwnd() {
@@ -191,8 +232,8 @@ fn position_and_show_on_main(
     pill_h: f64,
     cursor_anchor: Option<(i32, i32)>,
 ) {
-    let w = pill_w.clamp(220.0, 620.0);
-    let h = pill_h.clamp(64.0, 240.0);
+    let w = pill_w.clamp(68.0, 620.0);
+    let h = pill_h.clamp(24.0, 240.0);
     let _ = pill.set_size(Size::Logical(LogicalSize::new(w, h)));
 
     let effective_cursor = cursor_anchor.or_else(current_cursor_pos);
@@ -249,13 +290,40 @@ pub fn show_pill(app: &AppHandle, position: &str, expanded: bool) {
     let position = position.to_string();
     let _ = app.run_on_main_thread(move || {
         let cursor = current_cursor_pos();
-        if let Ok(mut guard) = cursor_anchor_lock().lock() {
+        {
+            let mut guard = cursor_anchor_lock()
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
             *guard = cursor;
         }
         let Some(pill) = app_main.get_webview_window("pill") else {
             return;
         };
         position_and_show_on_main(&pill, &position, pill_w, pill_h, cursor);
+    });
+}
+
+pub fn show_idle_dock(app: &AppHandle, position: &str) {
+    OVERLAY_GEN.fetch_add(1, Ordering::SeqCst);
+
+    if position == "hidden" {
+        hide_pill_now(app);
+        return;
+    }
+
+    let app_main = app.clone();
+    let anchor = idle_anchor_position(position).to_string();
+    let _ = app.run_on_main_thread(move || {
+        {
+            let mut guard = cursor_anchor_lock()
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            *guard = None;
+        }
+        let Some(pill) = app_main.get_webview_window("pill") else {
+            return;
+        };
+        position_and_show_on_main(&pill, &anchor, IDLE_DOCK_W, IDLE_DOCK_H, None);
     });
 }
 
@@ -274,6 +342,39 @@ pub fn hide_pill_now(app: &AppHandle) {
             let _ = pill.hide();
         }
     });
+}
+
+pub fn schedule_idle_dock(app: &AppHandle, delay_ms: u64, position: &str) {
+    if position == "hidden" {
+        schedule_hide_pill(app, delay_ms);
+        return;
+    }
+
+    let expected_gen = OVERLAY_GEN.load(Ordering::SeqCst);
+    let app_clone = app.clone();
+    let anchor = idle_anchor_position(position).to_string();
+    let _ = thread::Builder::new()
+        .name("voca-pill-idle".to_string())
+        .spawn(move || {
+            thread::sleep(Duration::from_millis(delay_ms));
+            if OVERLAY_GEN.load(Ordering::SeqCst) == expected_gen {
+                let app_main = app_clone.clone();
+                let _ = app_clone.run_on_main_thread(move || {
+                    if OVERLAY_GEN.load(Ordering::SeqCst) != expected_gen {
+                        return;
+                    }
+                    {
+                        let mut guard = cursor_anchor_lock()
+                            .lock()
+                            .unwrap_or_else(PoisonError::into_inner);
+                        *guard = None;
+                    }
+                    if let Some(pill) = app_main.get_webview_window("pill") {
+                        position_and_show_on_main(&pill, &anchor, IDLE_DOCK_W, IDLE_DOCK_H, None);
+                    }
+                });
+            }
+        });
 }
 
 pub fn schedule_hide_pill(app: &AppHandle, delay_ms: u64) {
@@ -316,9 +417,16 @@ pub fn resize_pill_dims(
         return;
     }
 
-    let cached_cursor = cursor_anchor_lock().lock().ok().and_then(|g| *g);
+    let cached_cursor = *cursor_anchor_lock()
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    let effective_pos = if position == "near-cursor" && cached_cursor.is_none() {
+        "bottom-center"
+    } else {
+        position
+    };
     let app_main = app.clone();
-    let position = position.to_string();
+    let effective_pos = effective_pos.to_string();
     let _ = app.run_on_main_thread(move || {
         let Some(pill) = app_main.get_webview_window("pill") else {
             return;
@@ -328,7 +436,7 @@ pub fn resize_pill_dims(
             return;
         }
 
-        position_and_show_on_main(&pill, &position, pill_w, pill_h, cached_cursor);
+        position_and_show_on_main(&pill, &effective_pos, pill_w, pill_h, cached_cursor);
     });
 }
 
@@ -338,14 +446,22 @@ mod tests {
 
     #[test]
     fn compute_pill_origin_supports_secondary_monitors_and_clamps_near_cursor() {
-        // Secondary monitor to the left of primary: x = -1920..0, y = 0..1040
-        let (bx, by) = compute_pill_origin(-1920, 0, 1920, 1040, 220, 64, 20, "bottom-center", None);
+        let (bx, by) =
+            compute_pill_origin(-1920, 0, 1920, 1040, 220, 64, 20, "bottom-center", None);
         assert_eq!(bx, -1920 + (1920 - 220) / 2);
         assert_eq!(by, 1040 - 64 - 20);
 
-        // Near-cursor at top-left edge clamps inside work area
-        let (nx, ny) =
-            compute_pill_origin(1920, 0, 2560, 1400, 220, 64, 20, "near-cursor", Some((1925, 10)));
+        let (nx, ny) = compute_pill_origin(
+            1920,
+            0,
+            2560,
+            1400,
+            220,
+            64,
+            20,
+            "near-cursor",
+            Some((1925, 10)),
+        );
         assert_eq!(nx, 1940);
         assert!(ny >= 20 && ny <= 1400 - 64 - 20);
     }

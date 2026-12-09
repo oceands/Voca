@@ -133,16 +133,24 @@ fn resolve_language_for_model(
         if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("auto") {
             continue;
         }
-        let short = trimmed.split('-').next().unwrap_or(trimmed).to_ascii_lowercase();
+        let short = trimmed
+            .split('-')
+            .next()
+            .unwrap_or(trimmed)
+            .to_ascii_lowercase();
         if supported_languages.is_empty()
-            || supported_languages.iter().any(|s| s.eq_ignore_ascii_case(&short))
+            || supported_languages
+                .iter()
+                .any(|s| s.eq_ignore_ascii_case(&short))
         {
             return Some(short);
         }
     }
 
     if supported_languages.is_empty()
-        || supported_languages.iter().any(|s| s.eq_ignore_ascii_case("en"))
+        || supported_languages
+            .iter()
+            .any(|s| s.eq_ignore_ascii_case("en"))
     {
         Some("en".to_string())
     } else {
@@ -179,7 +187,10 @@ fn build_whisper_initial_prompt(base_prompt: &str, custom_words: &[String]) -> O
         (true, false) => Some(vocab.join(", ")),
         (false, false) => {
             let joined = vocab.join(", ");
-            if base.ends_with('.') || base.ends_with('!') || base.ends_with('?') || base.ends_with(',')
+            if base.ends_with('.')
+                || base.ends_with('!')
+                || base.ends_with('?')
+                || base.ends_with(',')
             {
                 Some(format!("{base} {joined}"))
             } else {
@@ -205,10 +216,7 @@ fn build_run_options(model: &Model, cfg: &WorkerRunConfig) -> RunOptions {
         .as_ref()
         .map(|c| c.supports_language_detect)
         .unwrap_or(true);
-    let supported_langs: &[String] = caps
-        .as_ref()
-        .map(|c| c.languages.as_slice())
-        .unwrap_or(&[]);
+    let supported_langs: &[String] = caps.as_ref().map(|c| c.languages.as_slice()).unwrap_or(&[]);
 
     opts.language = resolve_language_for_model(
         cfg.language.as_deref(),
@@ -572,12 +580,7 @@ mod tests {
 
         // Falls back to "en" when none of preferred_languages are supported
         assert_eq!(
-            resolve_language_for_model(
-                None,
-                &["fr".to_string(), "de".to_string()],
-                false,
-                &ar_en
-            ),
+            resolve_language_for_model(None, &["fr".to_string(), "de".to_string()], false, &ar_en),
             Some("en".to_string())
         );
     }

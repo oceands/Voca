@@ -1,66 +1,74 @@
 use std::path::Path;
+use std::sync::Arc;
 use tauri::{AppHandle, State};
 
 use crate::audio;
-use crate::history::DictationEntry;
-use crate::{transcribe_audio_clip, VocaState};
+use crate::managers::{DictationEntry, HistoryManager};
+use crate::pipeline::DictationPipeline;
+use crate::settings::SettingsManager;
 
 #[tauri::command]
+#[specta::specta]
 pub fn load_dictations(
-    state: State<'_, VocaState>,
-    limit: Option<usize>,
-    before_created_at: Option<String>,
+    history: State<'_, Arc<HistoryManager>>,
+    limit: Option<u32>,
+    offset: Option<u32>,
 ) -> Result<Vec<DictationEntry>, String> {
-    state
-        .history
-        .list(limit, before_created_at.as_deref())
+    history.list(limit, offset)
 }
 
 #[tauri::command]
+#[specta::specta]
 pub fn save_dictation(
-    state: State<'_, VocaState>,
+    history: State<'_, Arc<HistoryManager>>,
     entry: DictationEntry,
 ) -> Result<Vec<DictationEntry>, String> {
-    state.history.insert(&entry)?;
-    state.history.list(None, None)
+    history.insert(&entry)?;
+    history.list(None, None)
 }
 
 #[tauri::command]
+#[specta::specta]
 pub fn delete_dictation(
-    state: State<'_, VocaState>,
+    history: State<'_, Arc<HistoryManager>>,
     id: String,
 ) -> Result<Vec<DictationEntry>, String> {
-    state.history.delete(&id)?;
-    state.history.list(None, None)
+    history.delete(&id)?;
+    history.list(None, None)
 }
 
 #[tauri::command]
-pub fn clear_dictations(state: State<'_, VocaState>) -> Result<(), String> {
-    state.history.clear()
+#[specta::specta]
+pub fn clear_dictations(history: State<'_, Arc<HistoryManager>>) -> Result<(), String> {
+    history.clear()
 }
 
 #[tauri::command]
+#[specta::specta]
 pub fn play_dictation_audio(
-    state: State<'_, VocaState>,
+    history: State<'_, Arc<HistoryManager>>,
+    settings_mgr: State<'_, Arc<SettingsManager>>,
     audio_file: String,
     volume: Option<f32>,
 ) -> Result<(), String> {
     let file_name = Path::new(&audio_file)
         .file_name()
         .ok_or_else(|| "Invalid audio file name".to_string())?;
-    let target = state.history.data_dir().join("recordings").join(file_name);
-    let vol = volume.unwrap_or_else(|| state.current_settings().advanced.audio_feedback_volume);
+    let target = history.data_dir().join("recordings").join(file_name);
+    let vol = volume.unwrap_or_else(|| settings_mgr.snapshot().advanced.audio_feedback_volume);
     audio::play_wav_file(&target, vol.max(0.5))
 }
 
 #[tauri::command]
+#[specta::specta]
 pub async fn retry_dictation(
     app: AppHandle,
-    state: State<'_, VocaState>,
+    history: State<'_, Arc<HistoryManager>>,
+    settings_mgr: State<'_, Arc<SettingsManager>>,
+    pipeline: State<'_, Arc<DictationPipeline>>,
     id: String,
 ) -> Result<DictationEntry, String> {
-    let existing = state
-        .history
+    let existing = history
         .get(&id)?
         .ok_or_else(|| format!("Dictation '{id}' not found"))?;
     let rel_audio = existing
@@ -71,7 +79,7 @@ pub async fn retry_dictation(
     let file_name = Path::new(&rel_audio)
         .file_name()
         .ok_or_else(|| "Invalid audio file name".to_string())?;
-    let wav_path = state.history.data_dir().join("recordings").join(file_name);
+    let wav_path = history.data_dir().join("recordings").join(file_name);
     if !wav_path.is_file() {
         return Err("Saved audio recording file is missing on disk".to_string());
     }
@@ -81,8 +89,10 @@ pub async fn retry_dictation(
         .await
         .map_err(|e| format!("Failed to read WAV task: {e}"))??;
 
-    let cfg = state.current_settings();
-    let (cleaned_text, lang_for_entry) = transcribe_audio_clip(&app, samples_16k, &cfg).await?;
+    let cfg = settings_mgr.snapshot();
+    let (cleaned_text, lang_for_entry) = pipeline
+        .transcribe_audio_clip(&app, samples_16k, &cfg)
+        .await?;
     let final_text = cleaned_text.trim().to_string();
     if final_text.is_empty() {
         return Err("No speech detected when retrying recording".to_string());
@@ -98,7 +108,7 @@ pub async fn retry_dictation(
         ..existing
     };
 
-    state.history.insert(&updated)?;
-    state.touch_activity();
+    history.insert(&updated)?;
+    pipeline.touch_activity();
     Ok(updated)
 }

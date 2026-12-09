@@ -13,7 +13,9 @@ use objc2_foundation::{NSArray, NSData, NSObject, NSObjectProtocol, NSString};
 use tauri::AppHandle;
 
 use super::input::send_paste_chord;
-use super::tx::{FIRST_RENDER_TIMEOUT_MS, MAX_SNAPSHOT_BYTES, MAX_WAIT_MS, PasteError, QUIET_PERIOD_MS};
+use super::tx::{
+    PasteError, FIRST_RENDER_TIMEOUT_MS, MAX_SNAPSHOT_BYTES, MAX_WAIT_MS, QUIET_PERIOD_MS,
+};
 
 type SavedItemBytes = Vec<(String, Vec<u8>)>;
 

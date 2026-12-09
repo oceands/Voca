@@ -1,0 +1,1367 @@
+{
+  "schemaVersion": 1,
+  "vad": {
+    "id": "silero-vad",
+    "fileName": "silero-vad-v6.2-F32.gguf",
+    "sha256": "0d871a800c420fdd5d1b17a3aea4296d1c39608f0ff4a9295eb76457eb1c88e6",
+    "license": "MIT",
+    "url": "https://huggingface.co/handy-computer/silero-vad-v6.2-gguf/resolve/a9b2d61c20ae4ddf3644edb34969e8185a485448/silero-vad-v6.2-F32.gguf"
+  },
+  "models": [
+    {
+      "id": "qwen3-asr-0.6b",
+      "name": "Qwen3-ASR 0.6B",
+      "description": "Balanced multilingual audio-LLM tuned for Chinese, Asian languages, and bilingual English.",
+      "repo": "handy-computer/Qwen3-ASR-0.6B-gguf",
+      "engine": "audio-llm",
+      "license": "Apache-2.0",
+      "runtimeReady": true,
+      "speed": 4,
+      "sizeLabel": "811 MB",
+      "sizeMb": 811,
+      "supportedLanguages": [
+        "en",
+        "zh",
+        "zh-TW",
+        "ja",
+        "ko",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "pt",
+        "vi",
+        "id",
+        "th",
+        "hi",
+        "ar",
+        "ru"
+      ],
+      "scores": {
+        "en": 91,
+        "zh": 96,
+        "zh-TW": 94,
+        "ja": 91,
+        "ko": 89,
+        "es": 82,
+        "fr": 81,
+        "de": 80,
+        "it": 79,
+        "pt": 78,
+        "vi": 82,
+        "id": 80,
+        "th": 77,
+        "hi": 72,
+        "ar": 75,
+        "ru": 79
+      },
+      "benchmarks": {
+        "accuracy": 96,
+        "speed": 95,
+        "multilingual": 75,
+        "efficiency": 77
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": false,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "auto",
+        "quantization": "Q8_0",
+        "smartPunctuation": true
+      },
+      "files": [
+        {
+          "name": "Qwen3-ASR-0.6B-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/Qwen3-ASR-0.6B-gguf/resolve/7e7c69a577fa2725dfedbe34b5e999336e30a19b/Qwen3-ASR-0.6B-Q8_0.gguf",
+          "sha256": "f081b2d5e23bd669d92cc331d722a8a0681943b8e6f34b48996fd5c319b5acd8"
+        }
+      ]
+    },
+    {
+      "id": "moonshine-streaming-small",
+      "name": "Moonshine Streaming Small",
+      "description": "Fast English streaming model with live text preview directly inside the dictation pill.",
+      "repo": "handy-computer/moonshine-streaming-small-gguf",
+      "engine": "onnx-tdt",
+      "license": "MIT",
+      "runtimeReady": true,
+      "speed": 4,
+      "sizeLabel": "189 MB",
+      "sizeMb": 189,
+      "supportedLanguages": [
+        "en"
+      ],
+      "scores": {
+        "en": 90
+      },
+      "benchmarks": {
+        "accuracy": 90,
+        "speed": 95,
+        "multilingual": 47,
+        "efficiency": 95
+      },
+      "capabilities": {
+        "streaming": true,
+        "translate": false,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "auto",
+        "chunkLatencyMs": 240,
+        "decodingStrategy": "greedy",
+        "itn": true,
+        "cpuThreads": 4
+      },
+      "files": [
+        {
+          "name": "moonshine-streaming-small-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/moonshine-streaming-small-gguf/resolve/e53f28b0cb90308390c852068b950a1aadd238b0/moonshine-streaming-small-Q8_0.gguf",
+          "sha256": "d03670f69629b649085d0f44a63d97668b4119117cc9611a4e4ad94341713dfc"
+        }
+      ]
+    },
+    {
+      "id": "moonshine-streaming-tiny",
+      "name": "Moonshine Streaming Tiny",
+      "description": "Featherweight 48 MB English streaming model built for instant live-preview capture.",
+      "repo": "handy-computer/moonshine-streaming-tiny-gguf",
+      "engine": "onnx-tdt",
+      "license": "MIT",
+      "runtimeReady": true,
+      "speed": 4,
+      "sizeLabel": "48 MB",
+      "sizeMb": 48,
+      "supportedLanguages": [
+        "en"
+      ],
+      "scores": {
+        "en": 85
+      },
+      "benchmarks": {
+        "accuracy": 85,
+        "speed": 95,
+        "multilingual": 47,
+        "efficiency": 98
+      },
+      "capabilities": {
+        "streaming": true,
+        "translate": false,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "auto",
+        "chunkLatencyMs": 200,
+        "decodingStrategy": "greedy",
+        "itn": true,
+        "cpuThreads": 4
+      },
+      "files": [
+        {
+          "name": "moonshine-streaming-tiny-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/moonshine-streaming-tiny-gguf/resolve/4125c28c22a76494162094ab3566387cd92fb2f5/moonshine-streaming-tiny-Q8_0.gguf",
+          "sha256": "930e4622ad3a24158b91406c30c977fa6a26b34cb32d6ac3e57cfb23383a869e"
+        }
+      ]
+    },
+    {
+      "id": "moonshine-streaming-medium",
+      "name": "Moonshine Streaming Medium",
+      "description": "Higher-capacity streaming English recognizer with crisp phrasing and live pill preview.",
+      "repo": "handy-computer/moonshine-streaming-medium-gguf",
+      "engine": "onnx-tdt",
+      "license": "MIT",
+      "runtimeReady": true,
+      "speed": 4,
+      "sizeLabel": "282 MB",
+      "sizeMb": 282,
+      "supportedLanguages": [
+        "en"
+      ],
+      "scores": {
+        "en": 93
+      },
+      "benchmarks": {
+        "accuracy": 93,
+        "speed": 95,
+        "multilingual": 47,
+        "efficiency": 92
+      },
+      "capabilities": {
+        "streaming": true,
+        "translate": false,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "auto",
+        "chunkLatencyMs": 240,
+        "decodingStrategy": "greedy",
+        "itn": true,
+        "cpuThreads": 4
+      },
+      "files": [
+        {
+          "name": "moonshine-streaming-medium-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/moonshine-streaming-medium-gguf/resolve/56302cde2ae162d1357a833d91775bcd06e91e1b/moonshine-streaming-medium-Q8_0.gguf",
+          "sha256": "f7c9564249b508f6012927ec4f9e536087da53a7047f858ca9975bea5f75299e"
+        }
+      ]
+    },
+    {
+      "id": "qwen3-asr-1.7b",
+      "name": "Qwen3-ASR 1.7B",
+      "description": "High-capacity audio-LLM delivering crisp punctuation across English, Hindi, and Asian languages.",
+      "repo": "handy-computer/Qwen3-ASR-1.7B-gguf",
+      "engine": "audio-llm",
+      "license": "Apache-2.0",
+      "runtimeReady": true,
+      "speed": 2,
+      "sizeLabel": "2.0 GB",
+      "sizeMb": 2084,
+      "supportedLanguages": [
+        "en",
+        "zh",
+        "zh-TW",
+        "ja",
+        "ko",
+        "hi",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "pt",
+        "vi",
+        "id",
+        "th",
+        "ar",
+        "ru"
+      ],
+      "scores": {
+        "en": 96,
+        "zh": 97,
+        "zh-TW": 95,
+        "ja": 95,
+        "ko": 93,
+        "hi": 85,
+        "es": 90,
+        "fr": 89,
+        "de": 89,
+        "it": 88,
+        "pt": 88,
+        "vi": 87,
+        "id": 86,
+        "th": 83,
+        "ar": 82,
+        "ru": 86
+      },
+      "benchmarks": {
+        "accuracy": 97,
+        "speed": 68,
+        "multilingual": 75,
+        "efficiency": 40
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": false,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "gpu",
+        "quantization": "Q8_0",
+        "smartPunctuation": true
+      },
+      "files": [
+        {
+          "name": "Qwen3-ASR-1.7B-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/Qwen3-ASR-1.7B-gguf/resolve/0e0a596e3959c3f3f2ab7d443a5b6f0f4a4bba6f/Qwen3-ASR-1.7B-Q8_0.gguf",
+          "sha256": "9a0d81792dfea2d5f278b8a63deb3ea6e02139ce42c2301f32ea19c4f77526b7"
+        }
+      ]
+    },
+    {
+      "id": "whisper-large-v3-turbo",
+      "name": "Whisper Large v3 Turbo",
+      "description": "Pruned Whisper flagship with strong global accuracy across nearly all languages on GPU.",
+      "repo": "handy-computer/whisper-large-v3-turbo-gguf",
+      "engine": "whisper-ggml",
+      "license": "MIT",
+      "runtimeReady": true,
+      "speed": 2,
+      "sizeLabel": "845 MB",
+      "sizeMb": 845,
+      "supportedLanguages": [
+        "en",
+        "zh",
+        "zh-TW",
+        "es",
+        "fr",
+        "de",
+        "ja",
+        "ko",
+        "vi",
+        "pl",
+        "it",
+        "ru",
+        "uk",
+        "pt",
+        "cs",
+        "tr",
+        "ar",
+        "he",
+        "sv",
+        "bg",
+        "nl",
+        "ne",
+        "hi",
+        "da",
+        "ca",
+        "id",
+        "th",
+        "hu",
+        "hy"
+      ],
+      "scores": {
+        "en": 93,
+        "zh": 86,
+        "zh-TW": 85,
+        "es": 92,
+        "fr": 91,
+        "de": 91,
+        "ja": 87,
+        "ko": 86,
+        "vi": 82,
+        "pl": 88,
+        "it": 90,
+        "ru": 89,
+        "uk": 86,
+        "pt": 90,
+        "cs": 84,
+        "tr": 85,
+        "ar": 84,
+        "he": 79,
+        "sv": 88,
+        "bg": 82,
+        "nl": 89,
+        "ne": 66,
+        "hi": 70,
+        "da": 86,
+        "ca": 85,
+        "id": 84,
+        "th": 78,
+        "hu": 81,
+        "hy": 68
+      },
+      "benchmarks": {
+        "accuracy": 93,
+        "speed": 68,
+        "multilingual": 100,
+        "efficiency": 76
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": false,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "auto",
+        "beamSize": 2,
+        "temperature": 0
+      },
+      "files": [
+        {
+          "name": "whisper-large-v3-turbo-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf/resolve/18ada752005f5fddef499256f9a458d0b37a203a/whisper-large-v3-turbo-Q8_0.gguf",
+          "sha256": "257aa7ec9121c22c167d5e2c49e3e76b4ba0e6e27ebc13074eba0a80f8190220"
+        }
+      ]
+    },
+    {
+      "id": "whisper-large-v3",
+      "name": "Whisper Large v3",
+      "description": "Full-depth Whisper checkpoint with built-in speech-to-English translation across 90+ locales.",
+      "repo": "handy-computer/whisper-large-v3-gguf",
+      "engine": "whisper-ggml",
+      "license": "Apache-2.0",
+      "runtimeReady": true,
+      "speed": 1,
+      "sizeLabel": "1.1 GB",
+      "sizeMb": 1107,
+      "supportedLanguages": [
+        "en",
+        "zh",
+        "zh-TW",
+        "es",
+        "fr",
+        "de",
+        "ja",
+        "ko",
+        "vi",
+        "pl",
+        "it",
+        "ru",
+        "uk",
+        "pt",
+        "cs",
+        "tr",
+        "ar",
+        "he",
+        "sv",
+        "bg",
+        "nl",
+        "ne",
+        "hi",
+        "da",
+        "ca",
+        "id",
+        "th",
+        "hu",
+        "hy"
+      ],
+      "scores": {
+        "en": 94,
+        "zh": 88,
+        "zh-TW": 87,
+        "es": 95,
+        "fr": 94,
+        "de": 94,
+        "ja": 90,
+        "ko": 89,
+        "vi": 85,
+        "pl": 90,
+        "it": 93,
+        "ru": 91,
+        "uk": 88,
+        "pt": 93,
+        "cs": 86,
+        "tr": 88,
+        "ar": 86,
+        "he": 82,
+        "sv": 91,
+        "bg": 85,
+        "nl": 91,
+        "ne": 69,
+        "hi": 71,
+        "da": 88,
+        "ca": 88,
+        "id": 86,
+        "th": 80,
+        "hu": 84,
+        "hy": 72
+      },
+      "benchmarks": {
+        "accuracy": 95,
+        "speed": 54,
+        "multilingual": 100,
+        "efficiency": 68
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": true,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "gpu",
+        "beamSize": 5,
+        "temperature": 0
+      },
+      "files": [
+        {
+          "name": "whisper-large-v3-Q5_K_M.gguf",
+          "url": "https://huggingface.co/handy-computer/whisper-large-v3-gguf/resolve/274ad1d1cf680b7ee53cc70f78461394cd3a344b/whisper-large-v3-Q5_K_M.gguf",
+          "sha256": "6053d0fd69a0fd48b8fea5ea7a52b9e0cde389343566fa30e453a1b2b258dc38"
+        }
+      ]
+    },
+    {
+      "id": "voxtral-mini-4b-realtime",
+      "name": "Voxtral Mini 4B Realtime",
+      "description": "Streaming multimodal voice model excelling in rapid Romance-language and English dictation.",
+      "repo": "handy-computer/Voxtral-Mini-4B-Realtime-2602-gguf",
+      "engine": "audio-llm",
+      "license": "Apache-2.0",
+      "runtimeReady": true,
+      "speed": 1,
+      "sizeLabel": "2.7 GB",
+      "sizeMb": 2699,
+      "supportedLanguages": [
+        "en",
+        "hi",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "pt",
+        "nl",
+        "ar"
+      ],
+      "scores": {
+        "en": 89,
+        "hi": 74,
+        "es": 95,
+        "fr": 93,
+        "de": 88,
+        "it": 95,
+        "pt": 91,
+        "nl": 85,
+        "ar": 82
+      },
+      "benchmarks": {
+        "accuracy": 95,
+        "speed": 54,
+        "multilingual": 62,
+        "efficiency": 40
+      },
+      "capabilities": {
+        "streaming": true,
+        "translate": false,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "gpu",
+        "quantization": "Q4_K_M",
+        "chunkLatencyMs": 280,
+        "smartPunctuation": true
+      },
+      "files": [
+        {
+          "name": "Voxtral-Mini-4B-Realtime-2602-Q4_K_M.gguf",
+          "url": "https://huggingface.co/handy-computer/Voxtral-Mini-4B-Realtime-2602-gguf/resolve/7fd3d424fc558edca2c53808578b0541ef52a81a/Voxtral-Mini-4B-Realtime-2602-Q4_K_M.gguf",
+          "sha256": "39dc1f65539373a406edea7490505822d77c12edff521744678717eef4da4723"
+        }
+      ]
+    },
+    {
+      "id": "voxtral-mini-3b",
+      "name": "Voxtral Mini 3B",
+      "description": "Mistral-powered multimodal audio model combining clean dictation with cross-language translation.",
+      "repo": "handy-computer/Voxtral-Mini-3B-2507-gguf",
+      "engine": "audio-llm",
+      "license": "Apache-2.0",
+      "runtimeReady": true,
+      "speed": 1,
+      "sizeLabel": "2.8 GB",
+      "sizeMb": 2847,
+      "supportedLanguages": [
+        "en",
+        "hi",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "pt",
+        "nl",
+        "ar"
+      ],
+      "scores": {
+        "en": 95,
+        "hi": 80,
+        "es": 94,
+        "fr": 96,
+        "de": 91,
+        "it": 93,
+        "pt": 91,
+        "nl": 88,
+        "ar": 83
+      },
+      "benchmarks": {
+        "accuracy": 96,
+        "speed": 54,
+        "multilingual": 62,
+        "efficiency": 40
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": true,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "gpu",
+        "quantization": "Q4_K_M",
+        "smartPunctuation": true
+      },
+      "files": [
+        {
+          "name": "Voxtral-Mini-3B-2507-Q4_K_M.gguf",
+          "url": "https://huggingface.co/handy-computer/Voxtral-Mini-3B-2507-gguf/resolve/3d4e8e74a2ada47b400b2957575b2a9c058efe80/Voxtral-Mini-3B-2507-Q4_K_M.gguf",
+          "sha256": "3a6717aa8f8989108d260cbd237584289eec43cc987e10133c33643515936205"
+        }
+      ]
+    },
+    {
+      "id": "whisper-medium",
+      "name": "Whisper Medium",
+      "description": "Classic mid-sized Whisper model with broad 29-language coverage and moderate memory usage.",
+      "repo": "handy-computer/whisper-medium-gguf",
+      "engine": "whisper-ggml",
+      "license": "Apache-2.0",
+      "runtimeReady": true,
+      "speed": 2,
+      "sizeLabel": "793 MB",
+      "sizeMb": 793,
+      "supportedLanguages": [
+        "en",
+        "zh",
+        "zh-TW",
+        "es",
+        "fr",
+        "de",
+        "ja",
+        "ko",
+        "vi",
+        "pl",
+        "it",
+        "ru",
+        "uk",
+        "pt",
+        "cs",
+        "tr",
+        "ar",
+        "he",
+        "sv",
+        "bg",
+        "nl",
+        "ne",
+        "hi",
+        "da",
+        "ca",
+        "id",
+        "th",
+        "hu",
+        "hy"
+      ],
+      "scores": {
+        "en": 90,
+        "zh": 81,
+        "zh-TW": 80,
+        "es": 88,
+        "fr": 87,
+        "de": 87,
+        "ja": 82,
+        "ko": 80,
+        "vi": 76,
+        "pl": 83,
+        "it": 86,
+        "ru": 84,
+        "uk": 80,
+        "pt": 86,
+        "cs": 78,
+        "tr": 80,
+        "ar": 78,
+        "he": 73,
+        "sv": 83,
+        "bg": 76,
+        "nl": 85,
+        "ne": 58,
+        "hi": 64,
+        "da": 80,
+        "ca": 80,
+        "id": 78,
+        "th": 70,
+        "hu": 75,
+        "hy": 60
+      },
+      "benchmarks": {
+        "accuracy": 90,
+        "speed": 68,
+        "multilingual": 100,
+        "efficiency": 77
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": true,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "auto",
+        "beamSize": 3,
+        "temperature": 0
+      },
+      "files": [
+        {
+          "name": "whisper-medium-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/whisper-medium-gguf/resolve/60cfb00405a9a5bb85ee347ef93b68df7a311dc5/whisper-medium-Q8_0.gguf",
+          "sha256": "09e6a65e7de377aa5b10bae24608bc6f8ca2ed04b3993ef10d4a02bcd9a82adf"
+        }
+      ]
+    },
+    {
+      "id": "whisper-small",
+      "name": "Whisper Small",
+      "description": "Lightweight multilingual Whisper footprint suited for laptops without discrete graphics.",
+      "repo": "handy-computer/whisper-small-gguf",
+      "engine": "whisper-ggml",
+      "license": "Apache-2.0",
+      "runtimeReady": true,
+      "speed": 3,
+      "sizeLabel": "257 MB",
+      "sizeMb": 257,
+      "supportedLanguages": [
+        "en",
+        "zh",
+        "zh-TW",
+        "es",
+        "fr",
+        "de",
+        "ja",
+        "ko",
+        "vi",
+        "pl",
+        "it",
+        "ru",
+        "uk",
+        "pt",
+        "cs",
+        "tr",
+        "ar",
+        "he",
+        "sv",
+        "bg",
+        "nl",
+        "hi",
+        "da",
+        "ca",
+        "id",
+        "hu"
+      ],
+      "scores": {
+        "en": 84,
+        "zh": 75,
+        "zh-TW": 74,
+        "es": 83,
+        "fr": 82,
+        "de": 82,
+        "ja": 76,
+        "ko": 74,
+        "vi": 69,
+        "pl": 77,
+        "it": 81,
+        "ru": 79,
+        "uk": 73,
+        "pt": 81,
+        "cs": 71,
+        "tr": 73,
+        "ar": 70,
+        "he": 65,
+        "sv": 77,
+        "bg": 69,
+        "nl": 79,
+        "hi": 56,
+        "da": 74,
+        "ca": 74,
+        "id": 72,
+        "hu": 68
+      },
+      "benchmarks": {
+        "accuracy": 84,
+        "speed": 82,
+        "multilingual": 94,
+        "efficiency": 93
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": true,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "auto",
+        "beamSize": 2,
+        "temperature": 0
+      },
+      "files": [
+        {
+          "name": "whisper-small-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/whisper-small-gguf/resolve/4afdc7942ecf1997f359deae48a63506b062eac4/whisper-small-Q8_0.gguf",
+          "sha256": "9b9c8811bbcc82a7766f0fb0925614bdacb0923b2cc630daeac17108b655b860"
+        }
+      ]
+    },
+    {
+      "id": "parakeet-ultra",
+      "name": "Parakeet Ultra",
+      "description": "High-precision TDT model spanning European languages with balanced desktop speed.",
+      "repo": "handy-computer/parakeet-ultra-gguf",
+      "engine": "onnx-tdt",
+      "license": "CC-BY-4.0",
+      "runtimeReady": true,
+      "speed": 3,
+      "sizeLabel": "706 MB",
+      "sizeMb": 706,
+      "supportedLanguages": [
+        "en",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "pt",
+        "pl",
+        "nl",
+        "sv",
+        "da",
+        "cs",
+        "bg",
+        "uk",
+        "ru",
+        "ca",
+        "hu"
+      ],
+      "scores": {
+        "en": 93,
+        "es": 95,
+        "fr": 95,
+        "de": 94,
+        "it": 94,
+        "pt": 93,
+        "pl": 91,
+        "nl": 92,
+        "sv": 90,
+        "da": 89,
+        "cs": 89,
+        "bg": 87,
+        "uk": 88,
+        "ru": 90,
+        "ca": 90,
+        "hu": 88
+      },
+      "benchmarks": {
+        "accuracy": 95,
+        "speed": 82,
+        "multilingual": 75,
+        "efficiency": 80
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": false,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "auto",
+        "decodingStrategy": "beam",
+        "itn": true,
+        "cpuThreads": 4
+      },
+      "files": [
+        {
+          "name": "parakeet-ultra-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/parakeet-ultra-gguf/resolve/a1539be1b849ea7463b88343e5277b373d0c4ea9/parakeet-ultra-Q8_0.gguf",
+          "sha256": "007a59761e9258779f189df396b50d12b83bb5b79e66df4b955c230d2f2a0a59"
+        }
+      ]
+    },
+    {
+      "id": "parakeet-tdt-0.6b-v3",
+      "name": "Parakeet TDT 0.6B v3",
+      "description": "Versatile third-generation TDT model combining fast decoding with strong European accuracy.",
+      "repo": "handy-computer/parakeet-tdt-0.6b-v3-gguf",
+      "engine": "onnx-tdt",
+      "license": "CC-BY-4.0",
+      "runtimeReady": true,
+      "speed": 3,
+      "sizeLabel": "705 MB",
+      "sizeMb": 705,
+      "supportedLanguages": [
+        "en",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "pt",
+        "pl",
+        "nl",
+        "sv",
+        "da",
+        "cs",
+        "bg",
+        "uk",
+        "ru",
+        "ca",
+        "hu"
+      ],
+      "scores": {
+        "en": 92,
+        "es": 92,
+        "fr": 91,
+        "de": 91,
+        "it": 91,
+        "pt": 90,
+        "pl": 89,
+        "nl": 89,
+        "sv": 87,
+        "da": 86,
+        "cs": 86,
+        "bg": 84,
+        "uk": 85,
+        "ru": 87,
+        "ca": 87,
+        "hu": 85
+      },
+      "benchmarks": {
+        "accuracy": 92,
+        "speed": 82,
+        "multilingual": 75,
+        "efficiency": 80
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": false,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "auto",
+        "decodingStrategy": "greedy",
+        "itn": true,
+        "cpuThreads": 4
+      },
+      "files": [
+        {
+          "name": "parakeet-tdt-0.6b-v3-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf/resolve/d8d8c32cb2017c57e5307767343e97870f8a7f53/parakeet-tdt-0.6b-v3-Q8_0.gguf",
+          "sha256": "5859f77944efcd8eafa23a6350731960b2b55b2203df51f319665c807d802cc7"
+        }
+      ]
+    },
+    {
+      "id": "parakeet-tdt-0.6b-v2",
+      "name": "Parakeet TDT 0.6B v2",
+      "description": "Streamlined English-only TDT model that stays snappy even on older CPUs.",
+      "repo": "handy-computer/parakeet-tdt-0.6b-v2-gguf",
+      "engine": "onnx-tdt",
+      "license": "CC-BY-4.0",
+      "runtimeReady": true,
+      "speed": 4,
+      "sizeLabel": "696 MB",
+      "sizeMb": 696,
+      "supportedLanguages": [
+        "en"
+      ],
+      "scores": {
+        "en": 92
+      },
+      "benchmarks": {
+        "accuracy": 92,
+        "speed": 95,
+        "multilingual": 47,
+        "efficiency": 80
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": false,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "auto",
+        "decodingStrategy": "greedy",
+        "itn": true,
+        "cpuThreads": 4
+      },
+      "files": [
+        {
+          "name": "parakeet-tdt-0.6b-v2-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf/resolve/58239cf6d0ecb0af921e7936c1e5e0a8dba91dbb/parakeet-tdt-0.6b-v2-Q8_0.gguf",
+          "sha256": "f0d0e99cebb6d3b83f1f7069b82b5d3c2e39a54545b0da039cb4bafd9c4e5caa"
+        }
+      ]
+    },
+    {
+      "id": "parakeet-tdt-ctc-110m",
+      "name": "Parakeet TDT-CTC 110M",
+      "description": "Ultra-tiny English model that transcribes nearly instantaneously on any CPU.",
+      "repo": "handy-computer/parakeet-tdt_ctc-110m-gguf",
+      "engine": "onnx-ctc",
+      "license": "CC-BY-4.0",
+      "runtimeReady": true,
+      "speed": 4,
+      "sizeLabel": "129 MB",
+      "sizeMb": 129,
+      "supportedLanguages": [
+        "en"
+      ],
+      "scores": {
+        "en": 86
+      },
+      "benchmarks": {
+        "accuracy": 86,
+        "speed": 95,
+        "multilingual": 47,
+        "efficiency": 96
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": false,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "cpu",
+        "decodingStrategy": "greedy",
+        "itn": true,
+        "cpuThreads": 4
+      },
+      "files": [
+        {
+          "name": "parakeet-tdt_ctc-110m-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/parakeet-tdt_ctc-110m-gguf/resolve/1c3f0d5378fdd358905cc410a93ed9e64f52d170/parakeet-tdt_ctc-110m-Q8_0.gguf",
+          "sha256": "7dd44c74a331d788a4e5f8b16913b3feb29ced22cf5613aad0e0f6cd30516296"
+        }
+      ]
+    },
+    {
+      "id": "canary-180m-flash",
+      "name": "Canary 180M Flash",
+      "description": "Featherweight encoder-decoder for rapid European dictation and quick English translation.",
+      "repo": "handy-computer/canary-180m-flash-gguf",
+      "engine": "onnx-ctc",
+      "license": "CC-BY-4.0",
+      "runtimeReady": true,
+      "speed": 4,
+      "sizeLabel": "208 MB",
+      "sizeMb": 208,
+      "supportedLanguages": [
+        "en",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "pt"
+      ],
+      "scores": {
+        "en": 87,
+        "es": 86,
+        "fr": 86,
+        "de": 85,
+        "it": 84,
+        "pt": 84
+      },
+      "benchmarks": {
+        "accuracy": 87,
+        "speed": 95,
+        "multilingual": 56,
+        "efficiency": 94
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": true,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "auto",
+        "decodingStrategy": "greedy",
+        "itn": true,
+        "cpuThreads": 4
+      },
+      "files": [
+        {
+          "name": "canary-180m-flash-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/canary-180m-flash-gguf/resolve/8b01fc77ac169a0a05c5c0332bbfe54acf65c26f/canary-180m-flash-Q8_0.gguf",
+          "sha256": "f942ab746040b531a29ab78ca3afc8dc9564efd8e4c942b5541e53644be9c408"
+        }
+      ]
+    },
+    {
+      "id": "canary-1b-v2",
+      "name": "Canary 1B v2",
+      "description": "Precision European speech recognizer with native translation and clean punctuation.",
+      "repo": "handy-computer/canary-1b-v2-gguf",
+      "engine": "onnx-ctc",
+      "license": "CC-BY-4.0",
+      "runtimeReady": true,
+      "speed": 2,
+      "sizeLabel": "1.1 GB",
+      "sizeMb": 1091,
+      "supportedLanguages": [
+        "en",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "pt",
+        "pl",
+        "nl",
+        "sv",
+        "da",
+        "cs",
+        "bg",
+        "uk",
+        "ru",
+        "ca",
+        "hu"
+      ],
+      "scores": {
+        "en": 93,
+        "es": 95,
+        "fr": 95,
+        "de": 94,
+        "it": 93,
+        "pt": 93,
+        "pl": 90,
+        "nl": 91,
+        "sv": 89,
+        "da": 88,
+        "cs": 88,
+        "bg": 85,
+        "uk": 86,
+        "ru": 88,
+        "ca": 89,
+        "hu": 86
+      },
+      "benchmarks": {
+        "accuracy": 95,
+        "speed": 68,
+        "multilingual": 75,
+        "efficiency": 69
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": true,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "auto",
+        "decodingStrategy": "beam",
+        "itn": true,
+        "cpuThreads": 4
+      },
+      "files": [
+        {
+          "name": "canary-1b-v2-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/canary-1b-v2-gguf/resolve/692af661b140183b60e44f55ad03c59e1e77d078/canary-1b-v2-Q8_0.gguf",
+          "sha256": "224f83d1bc487b3303b495a7d6874912fdece93de19d1a04b550829c30a5d289"
+        }
+      ]
+    },
+    {
+      "id": "cohere-transcribe",
+      "name": "Cohere Transcribe",
+      "description": "Enterprise-grade multilingual model strong across European languages including Polish.",
+      "repo": "handy-computer/cohere-transcribe-03-2026-gguf",
+      "engine": "audio-llm",
+      "license": "Apache-2.0",
+      "runtimeReady": true,
+      "speed": 2,
+      "sizeLabel": "1.5 GB",
+      "sizeMb": 1486,
+      "supportedLanguages": [
+        "en",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "pt",
+        "pl",
+        "nl",
+        "ar"
+      ],
+      "scores": {
+        "en": 89,
+        "es": 91,
+        "fr": 91,
+        "de": 90,
+        "it": 90,
+        "pt": 89,
+        "pl": 93,
+        "nl": 88,
+        "ar": 84
+      },
+      "benchmarks": {
+        "accuracy": 93,
+        "speed": 68,
+        "multilingual": 62,
+        "efficiency": 58
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": false,
+        "languageDetection": false
+      },
+      "defaultParams": {
+        "computeDevice": "gpu",
+        "quantization": "Q4_K_M",
+        "smartPunctuation": true
+      },
+      "files": [
+        {
+          "name": "cohere-transcribe-03-2026-Q4_K_M.gguf",
+          "url": "https://huggingface.co/handy-computer/cohere-transcribe-03-2026-gguf/resolve/7353b6040bdc1be9e5a3823d99d5fe12afe88264/cohere-transcribe-03-2026-Q4_K_M.gguf",
+          "sha256": "0ea56826d8bd5d74b7143a4a04e022dc1bb75452cfae49d98b6acb0c1d16a1fb"
+        }
+      ]
+    },
+    {
+      "id": "cohere-transcribe-arabic-07-2026",
+      "name": "Cohere Transcribe Arabic",
+      "description": "Dedicated Arabic and bilingual English audio-LLM tuned for Modern Standard Arabic, regional dialects, and code-switching.",
+      "repo": "handy-computer/cohere-transcribe-arabic-07-2026-gguf",
+      "engine": "audio-llm",
+      "license": "Apache-2.0",
+      "runtimeReady": true,
+      "speed": 2,
+      "sizeLabel": "1.56 GB",
+      "sizeMb": 1558,
+      "supportedLanguages": [
+        "ar",
+        "en"
+      ],
+      "scores": {
+        "ar": 96,
+        "en": 88
+      },
+      "benchmarks": {
+        "accuracy": 96,
+        "speed": 68,
+        "multilingual": 49,
+        "efficiency": 55
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": false,
+        "languageDetection": false
+      },
+      "defaultParams": {
+        "computeDevice": "gpu",
+        "quantization": "Q4_K_M",
+        "smartPunctuation": true
+      },
+      "files": [
+        {
+          "name": "cohere-transcribe-arabic-07-2026-Q4_K_M.gguf",
+          "url": "https://huggingface.co/handy-computer/cohere-transcribe-arabic-07-2026-gguf/resolve/11a54d6895f94cce78d0ece142b8e552e7822539/cohere-transcribe-arabic-07-2026-Q4_K_M.gguf",
+          "sha256": "4671080cd10ffc6166e1e1b36216f9b51e1455f170d55c59cff7b81332ad4621"
+        }
+      ]
+    },
+    {
+      "id": "granite-speech-5.0-470m",
+      "name": "Granite Speech 5.0 470M TurboCTC",
+      "description": "Compact IBM TurboCTC engine for rapid English technical and developer dictation.",
+      "repo": "handy-computer/granite-speech-5.0-470m-turboctc-gguf",
+      "engine": "onnx-ctc",
+      "license": "Apache-2.0",
+      "runtimeReady": true,
+      "speed": 4,
+      "sizeLabel": "482 MB",
+      "sizeMb": 482,
+      "supportedLanguages": [
+        "en"
+      ],
+      "scores": {
+        "en": 92
+      },
+      "benchmarks": {
+        "accuracy": 92,
+        "speed": 95,
+        "multilingual": 47,
+        "efficiency": 86
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": false,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "auto",
+        "decodingStrategy": "greedy",
+        "itn": true,
+        "cpuThreads": 4
+      },
+      "files": [
+        {
+          "name": "granite-speech-5.0-470m-turboctc-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/granite-speech-5.0-470m-turboctc-gguf/resolve/0cf5be9f4bcd479989e6a24d142094d34d552daa/granite-speech-5.0-470m-turboctc-Q8_0.gguf",
+          "sha256": "0408fe0b33be19af5be423d8ba6b43768608b6f065e1ac97b78c84b55c140738"
+        }
+      ]
+    },
+    {
+      "id": "granite-speech-4.1-2b",
+      "name": "Granite Speech 4.1 2B",
+      "description": "Accurate enterprise speech-to-text with multilingual translation support on GPU.",
+      "repo": "handy-computer/granite-speech-4.1-2b-gguf",
+      "engine": "audio-llm",
+      "license": "Apache-2.0",
+      "runtimeReady": true,
+      "speed": 2,
+      "sizeLabel": "1.5 GB",
+      "sizeMb": 1529,
+      "supportedLanguages": [
+        "en",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "pt"
+      ],
+      "scores": {
+        "en": 93,
+        "es": 88,
+        "fr": 88,
+        "de": 87,
+        "it": 86,
+        "pt": 86
+      },
+      "benchmarks": {
+        "accuracy": 93,
+        "speed": 68,
+        "multilingual": 56,
+        "efficiency": 56
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": true,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "gpu",
+        "quantization": "Q4_K_M",
+        "smartPunctuation": true
+      },
+      "files": [
+        {
+          "name": "granite-speech-4.1-2b-Q4_K_M.gguf",
+          "url": "https://huggingface.co/handy-computer/granite-speech-4.1-2b-gguf/resolve/6c6a92dfc36d2b9eda767ef2fb2320237672c4b6/granite-speech-4.1-2b-Q4_K_M.gguf",
+          "sha256": "c63e6d7e2f4811a732f3870b48d122e38d5d19c6b60c9c0eee731b2be911916c"
+        }
+      ]
+    },
+    {
+      "id": "gigaam-v4-e2e-rnnt",
+      "name": "GigaAM v4 E2E-RNN-T",
+      "description": "Dedicated high-speed Russian RNN-T model with crisp punctuation and MIT license.",
+      "repo": "handy-computer/gigaam-v4-e2e-rnnt-gguf",
+      "engine": "onnx-tdt",
+      "license": "MIT",
+      "runtimeReady": true,
+      "speed": 4,
+      "sizeLabel": "243 MB",
+      "sizeMb": 243,
+      "supportedLanguages": [
+        "ru"
+      ],
+      "scores": {
+        "ru": 96
+      },
+      "benchmarks": {
+        "accuracy": 96,
+        "speed": 95,
+        "multilingual": 47,
+        "efficiency": 93
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": false,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "auto",
+        "decodingStrategy": "greedy",
+        "itn": true,
+        "cpuThreads": 4
+      },
+      "files": [
+        {
+          "name": "gigaam-v4-e2e-rnnt-Q8_0.gguf",
+          "url": "https://huggingface.co/handy-computer/gigaam-v4-e2e-rnnt-gguf/resolve/442d9ac7b0e71f6db48ad8021600a51bf48509c8/gigaam-v4-e2e-rnnt-Q8_0.gguf",
+          "sha256": "debd6179b9948beba5c60c0944285e577f732610dd50dee1233884e4b46e3e29"
+        }
+      ]
+    }
+  ]
+}

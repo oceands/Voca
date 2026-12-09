@@ -1,7 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Check, Copy, Flame, Mic, Play, RotateCcw, Search, Square, Trash2, X } from 'lucide-react';
-import { computeEntryWpm } from '../lib/insights';
-import { useVoca } from '../store/VocaContext';
+import { getModelById } from '../data/modelsCatalog';
+import { computeEntryWpm, computeInsights } from '../lib/insights';
+import { useHistoryStore } from '../stores/historyStore';
+import { useModelStore } from '../stores/modelStore';
+import { usePipelineStore } from '../stores/pipelineStore';
+import { useSettingsStore } from '../stores/settingsStore';
 
 function formatRelativeTime(iso: string): string {
   const diffSec = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
@@ -12,23 +16,28 @@ function formatRelativeTime(iso: string): string {
 }
 
 export const HomeView: React.FC = () => {
-  const {
-    dictations,
-    insights,
-    deleteDictation,
-    retryingId,
-    retryDictation,
-    playDictationAudio,
-    activeModel,
-    pipelineState,
-    liveTranscript,
-    startDictation,
-    stopDictation,
-    cancelDictation,
-    settings,
-    setActiveNav,
-    showToast,
-  } = useVoca();
+  const dictations = useHistoryStore((s) => s.dictations);
+  const deleteDictation = useHistoryStore((s) => s.deleteDictation);
+  const retryingId = useHistoryStore((s) => s.retryingId);
+  const retryDictation = useHistoryStore((s) => s.retryDictation);
+  const playDictationAudio = useHistoryStore((s) => s.playDictationAudio);
+
+  const catalog = useModelStore((s) => s.catalog);
+
+  const pipelineState = usePipelineStore((s) => s.pipelineState);
+  const liveTranscript = usePipelineStore((s) => s.liveTranscript);
+  const startDictation = usePipelineStore((s) => s.startDictation);
+  const stopDictation = usePipelineStore((s) => s.stopDictation);
+  const cancelDictation = usePipelineStore((s) => s.cancelDictation);
+
+  const selectedModelId = useSettingsStore((s) => s.settings.selectedModelId);
+  const transcribeShortcut = useSettingsStore((s) => s.settings.general.transcribeShortcut);
+  const cancelShortcut = useSettingsStore((s) => s.settings.general.cancelShortcut);
+  const setActiveNav = useSettingsStore((s) => s.setActiveNav);
+  const showToast = useSettingsStore((s) => s.showToast);
+
+  const activeModel = getModelById(catalog, selectedModelId) ?? catalog[0];
+  const insights = useMemo(() => computeInsights(dictations), [dictations]);
 
   const [query, setQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -115,17 +124,19 @@ export const HomeView: React.FC = () => {
               type="button"
               onClick={startDictation}
               disabled={isTranscribing}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer disabled:opacity-60 transition-colors"
               style={{ backgroundColor: 'var(--voca-teal)', color: '#0B0C0F' }}
             >
               <Mic size={15} />
               <span>{isTranscribing ? 'Transcribing…' : 'New Dictation'}</span>
-              <span
-                className="font-mono-code text-xs px-1.5 py-0.5 rounded"
-                style={{ backgroundColor: 'rgba(11, 12, 15, 0.16)', color: '#0B0C0F' }}
-              >
-                {settings.general.transcribeShortcut}
-              </span>
+              {!isTranscribing && (
+                <>
+                  <span className="w-px h-3.5 bg-current opacity-25" aria-hidden="true" />
+                  <span className="font-mono-code text-[11px] font-medium opacity-75">
+                    {transcribeShortcut.replace(/\s*\+\s*/g, ' + ')}
+                  </span>
+                </>
+              )}
             </button>
           )}
         </div>
@@ -167,7 +178,7 @@ export const HomeView: React.FC = () => {
               color: 'var(--voca-text-muted)',
             }}
           >
-            {settings.general.cancelShortcut} to cancel
+            {cancelShortcut} to cancel
           </span>
         </div>
       )}
@@ -292,7 +303,7 @@ export const HomeView: React.FC = () => {
             </div>
             <p className="text-xs mt-1" style={{ color: 'var(--voca-text-muted)' }}>
               {dictations.length === 0
-                ? `Press ${settings.general.transcribeShortcut} or click New Dictation to capture your first note.`
+                ? `Press ${transcribeShortcut} or click New Dictation to capture your first note.`
                 : 'Try a different search keyword.'}
             </p>
           </div>

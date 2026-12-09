@@ -27,6 +27,11 @@ fn copy_runtime_libs(src_dir: &Path, dest_dir: &Path) {
 fn main() {
     println!("cargo:rerun-if-env-changed=DEP_TRANSCRIBE_CPP_RUNTIME_DIR");
     println!("cargo:rerun-if-env-changed=DEP_TRANSCRIBE_CPP_MODULE_DIR");
+    println!("cargo:rerun-if-changed=icons/icon.ico");
+    println!("cargo:rerun-if-changed=icons/icon.png");
+    println!("cargo:rerun-if-changed=icons/32x32.png");
+    println!("cargo:rerun-if-changed=icons/128x128.png");
+    println!("cargo:rerun-if-changed=icons/128x128@2x.png");
 
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let stage_dir = manifest_dir.join("transcribe-libs");
@@ -35,7 +40,10 @@ fn main() {
     }
     let _ = fs::create_dir_all(&stage_dir);
 
-    for var in ["DEP_TRANSCRIBE_CPP_RUNTIME_DIR", "DEP_TRANSCRIBE_CPP_MODULE_DIR"] {
+    for var in [
+        "DEP_TRANSCRIBE_CPP_RUNTIME_DIR",
+        "DEP_TRANSCRIBE_CPP_MODULE_DIR",
+    ] {
         if let Some(val) = env::var_os(var) {
             copy_runtime_libs(Path::new(&val), &stage_dir);
         }

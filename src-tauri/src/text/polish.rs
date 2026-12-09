@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use specta::Type;
 
 use crate::settings::{AdvancedSettings, AppSettings};
 
@@ -24,7 +25,7 @@ fn shared_http_client() -> &'static Client {
     })
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct LlmTestResult {
     pub ok: bool,
@@ -327,7 +328,8 @@ mod tests {
         let email = build_system_prompt("email", "", Some("Slack"), true, &terms);
         assert!(email.to_lowercase().contains("email"));
         assert!(email.contains("Active application: Slack"));
-        assert!(email.contains("Preserve these exact spellings and terms when they appear: Term1, Term2"));
+        assert!(email
+            .contains("Preserve these exact spellings and terms when they appear: Term1, Term2"));
         assert!(email.contains("Term40"));
         assert!(!email.contains("Term41"));
 
@@ -350,7 +352,10 @@ mod tests {
     #[test]
     fn parses_chat_completion_and_rejects_empty_output() {
         let ok_body = r#"{"choices":[{"message":{"content":"  Hello, world!  "}}]}"#;
-        assert_eq!(parse_chat_completion_response(ok_body).unwrap(), "Hello, world!");
+        assert_eq!(
+            parse_chat_completion_response(ok_body).unwrap(),
+            "Hello, world!"
+        );
 
         let empty_body = r#"{"choices":[{"message":{"content":"   \n "}}]}"#;
         assert!(parse_chat_completion_response(empty_body).is_err());

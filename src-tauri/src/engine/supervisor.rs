@@ -1,8 +1,9 @@
+use std::collections::VecDeque;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
@@ -48,6 +49,24 @@ fn terminate_pid_out_of_band(pid: u32) {
 
 const LOAD_TIMEOUT: Duration = Duration::from_secs(180);
 const SHORT_TIMEOUT: Duration = Duration::from_secs(30);
+const STDERR_TAIL_LINES: usize = 64;
+
+fn format_with_stderr_tail(base_err: String, tail_lock: &Arc<Mutex<VecDeque<String>>>) -> String {
+    let tail: Vec<String> = tail_lock
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .iter()
+        .cloned()
+        .collect();
+    if tail.is_empty() {
+        return base_err;
+    }
+    format!(
+        "{base_err}\n--- worker stderr (last {} lines) ---\n{}",
+        tail.len(),
+        tail.join("\n")
+    )
+}
 
 pub fn compute_run_timeout(audio_samples_16k: usize, is_cpu: bool) -> Duration {
     let audio_secs = (audio_samples_16k as f64 / 16_000.0).ceil() as u64;
@@ -64,6 +83,7 @@ struct WorkerProcess {
     child: Child,
     stdin: Option<ChildStdin>,
     resp_rx: mpsc::Receiver<Result<WorkerResponse, String>>,
+    stderr_tail: Arc<Mutex<VecDeque<String>>>,
     cpu_only: bool,
     loaded_key: Option<(String, String)>,
     loaded_info: Option<LoadedModelInfo>,
@@ -116,6 +136,8 @@ impl WorkerProcess {
             return Err("Worker stderr pipe missing".to_string());
         };
 
+        let stderr_tail = Arc::new(Mutex::new(VecDeque::with_capacity(STDERR_TAIL_LINES)));
+        let stderr_tail_writer = Arc::clone(&stderr_tail);
         let _ = thread::Builder::new()
             .name("voca-worker-stderr".to_string())
             .spawn(move || {
@@ -126,6 +148,13 @@ impl WorkerProcess {
                             let trimmed = text.trim();
                             if !trimmed.is_empty() {
                                 log::warn!("[worker] {trimmed}");
+                                let mut buf = stderr_tail_writer
+                                    .lock()
+                                    .unwrap_or_else(PoisonError::into_inner);
+                                if buf.len() >= STDERR_TAIL_LINES {
+                                    buf.pop_front();
+                                }
+                                buf.push_back(trimmed.to_string());
                             }
                         }
                         Err(_) => break,
@@ -160,6 +189,7 @@ impl WorkerProcess {
             child,
             stdin: Some(stdin),
             resp_rx,
+            stderr_tail,
             cpu_only,
             loaded_key: None,
             loaded_info: None,
@@ -172,20 +202,23 @@ impl WorkerProcess {
         pcm: &[f32],
         timeout: Duration,
     ) -> Result<WorkerResponse, String> {
-        let stdin = self
-            .stdin
-            .as_mut()
-            .ok_or_else(|| "Worker stdin closed".to_string())?;
-        write_frame(stdin, req, pcm)?;
+        let stdin = self.stdin.as_mut().ok_or_else(|| {
+            format_with_stderr_tail("Worker stdin closed".to_string(), &self.stderr_tail)
+        })?;
+        if let Err(err) = write_frame(stdin, req, pcm) {
+            return Err(format_with_stderr_tail(err, &self.stderr_tail));
+        }
         match self.resp_rx.recv_timeout(timeout) {
             Ok(Ok(resp)) => Ok(resp),
-            Ok(Err(e)) => Err(e),
-            Err(mpsc::RecvTimeoutError::Timeout) => {
-                Err(format!("Worker timed out after {}s", timeout.as_secs()))
-            }
-            Err(mpsc::RecvTimeoutError::Disconnected) => {
-                Err("Worker pipe disconnected".to_string())
-            }
+            Ok(Err(e)) => Err(format_with_stderr_tail(e, &self.stderr_tail)),
+            Err(mpsc::RecvTimeoutError::Timeout) => Err(format_with_stderr_tail(
+                format!("Worker timed out after {}s", timeout.as_secs()),
+                &self.stderr_tail,
+            )),
+            Err(mpsc::RecvTimeoutError::Disconnected) => Err(format_with_stderr_tail(
+                "Worker pipe disconnected".to_string(),
+                &self.stderr_tail,
+            )),
         }
     }
 
@@ -212,6 +245,12 @@ pub struct EngineSupervisor {
     cancel_gen: Arc<AtomicU64>,
 }
 
+impl Default for EngineSupervisor {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl EngineSupervisor {
     pub fn new() -> Self {
         Self {
@@ -225,16 +264,18 @@ impl EngineSupervisor {
     pub fn is_loaded(&self) -> bool {
         self.inner
             .lock()
-            .ok()
-            .and_then(|g| g.as_ref().and_then(|w| w.loaded_key.as_ref()).map(|_| true))
-            .unwrap_or(false)
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+            .and_then(|w| w.loaded_key.as_ref())
+            .is_some()
     }
 
     pub fn loaded_model_path(&self) -> Option<String> {
         self.inner
             .lock()
-            .ok()
-            .and_then(|g| g.as_ref().and_then(|w| w.loaded_key.as_ref().map(|k| k.0.clone())))
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+            .and_then(|w| w.loaded_key.as_ref().map(|k| k.0.clone()))
     }
 
     pub fn current_cancel_gen(&self) -> u64 {
@@ -256,10 +297,9 @@ impl EngineSupervisor {
     }
 
     pub fn unload(&self) {
-        if let Ok(mut guard) = self.inner.lock() {
-            if let Some(proc) = guard.take() {
-                proc.kill();
-            }
+        let mut guard = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(proc) = guard.take() {
+            proc.kill();
         }
     }
 
@@ -324,23 +364,21 @@ impl EngineSupervisor {
     }
 
     pub fn probe_devices(&self) -> Result<Vec<DeviceInfo>, String> {
-        let mut guard = self.inner.lock().map_err(|e| e.to_string())?;
         let cpu_only = self.gpu_disabled.load(Ordering::SeqCst);
-        if guard.is_none() {
-            *guard = Some(WorkerProcess::spawn(cpu_only, Arc::clone(&self.active_pid))?);
-        }
-        let proc = guard.as_mut().unwrap();
-        match proc.exchange(&WorkerRequest::Hello { list_devices: true }, &[], SHORT_TIMEOUT) {
+        let temp_pid = Arc::new(AtomicU32::new(0));
+        let mut proc = WorkerProcess::spawn(cpu_only, temp_pid)?;
+        let result = match proc.exchange(
+            &WorkerRequest::Hello { list_devices: true },
+            &[],
+            SHORT_TIMEOUT,
+        ) {
             Ok(WorkerResponse::Hello { devices }) => Ok(devices),
             Ok(WorkerResponse::BackendError(err)) | Ok(WorkerResponse::Error(err)) => Err(err),
             Ok(_) => Err("Unexpected Hello response from worker".to_string()),
-            Err(e) => {
-                if let Some(dead) = guard.take() {
-                    dead.kill();
-                }
-                Err(e)
-            }
-        }
+            Err(e) => Err(e),
+        };
+        proc.kill();
+        result
     }
 
     pub fn ensure_loaded(
@@ -350,7 +388,7 @@ impl EngineSupervisor {
         n_threads: i32,
     ) -> Result<LoadedModelInfo, String> {
         let gen_start = self.current_cancel_gen();
-        let mut guard = self.inner.lock().map_err(|e| e.to_string())?;
+        let mut guard = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         if self.current_cancel_gen() != gen_start {
             return Err("Dictation cancelled".to_string());
         }
@@ -445,6 +483,7 @@ impl EngineSupervisor {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn run_once(
         &self,
         model_path: &Path,
@@ -455,7 +494,7 @@ impl EngineSupervisor {
         cpu_only: bool,
         gen_start: u64,
     ) -> Result<(String, Option<String>), (String, bool)> {
-        let mut guard = self.inner.lock().map_err(|e| (e.to_string(), false))?;
+        let mut guard = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         if self.current_cancel_gen() != gen_start {
             return Err(("Dictation cancelled".to_string(), false));
         }
@@ -509,7 +548,7 @@ impl EngineSupervisor {
         chunk_latency_ms: i32,
     ) -> Result<bool, String> {
         let gen_start = self.current_cancel_gen();
-        let mut guard = self.inner.lock().map_err(|e| e.to_string())?;
+        let mut guard = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         if self.current_cancel_gen() != gen_start {
             return Err("Dictation cancelled".to_string());
         }
@@ -563,7 +602,7 @@ impl EngineSupervisor {
     }
 
     pub fn stream_feed(&self, pcm: &[f32]) -> Result<(String, String), String> {
-        let mut guard = self.inner.lock().map_err(|e| e.to_string())?;
+        let mut guard = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         let proc = guard
             .as_mut()
             .ok_or_else(|| "No active worker for stream feed".to_string())?;
@@ -584,7 +623,7 @@ impl EngineSupervisor {
     }
 
     pub fn stream_finalize(&self) -> Result<(String, Option<String>), String> {
-        let mut guard = self.inner.lock().map_err(|e| e.to_string())?;
+        let mut guard = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         let proc = guard
             .as_mut()
             .ok_or_else(|| "No active worker for stream finalize".to_string())?;
@@ -602,15 +641,14 @@ impl EngineSupervisor {
     }
 
     pub fn stream_reset(&self) {
-        if let Ok(mut guard) = self.inner.lock() {
-            if let Some(proc) = guard.as_mut() {
-                if proc
-                    .exchange(&WorkerRequest::StreamReset, &[], SHORT_TIMEOUT)
-                    .is_err()
-                {
-                    if let Some(dead) = guard.take() {
-                        dead.kill();
-                    }
+        let mut guard = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(proc) = guard.as_mut() {
+            if proc
+                .exchange(&WorkerRequest::StreamReset, &[], SHORT_TIMEOUT)
+                .is_err()
+            {
+                if let Some(dead) = guard.take() {
+                    dead.kill();
                 }
             }
         }
@@ -625,8 +663,14 @@ mod tests {
     #[test]
     fn dynamic_timeouts_scale_with_audio_duration() {
         assert_eq!(compute_run_timeout(0, false), Duration::from_secs(60));
-        assert_eq!(compute_run_timeout(16_000 * 12, false), Duration::from_secs(180));
-        assert_eq!(compute_run_timeout(16_000 * 12, true), Duration::from_secs(540));
+        assert_eq!(
+            compute_run_timeout(16_000 * 12, false),
+            Duration::from_secs(180)
+        );
+        assert_eq!(
+            compute_run_timeout(16_000 * 12, true),
+            Duration::from_secs(540)
+        );
     }
 
     #[test]
@@ -663,9 +707,7 @@ mod tests {
             #[cfg(unix)]
             {
                 let mut c = Command::new("sleep");
-                c.arg("30")
-                    .stdout(Stdio::null())
-                    .stderr(Stdio::null());
+                c.arg("30").stdout(Stdio::null()).stderr(Stdio::null());
                 c
             }
         };
@@ -691,6 +733,9 @@ mod tests {
             let _ = child.kill();
             let _ = child.wait();
         }
-        assert!(exited, "child process did not terminate promptly on out-of-band cancel");
+        assert!(
+            exited,
+            "child process did not terminate promptly on out-of-band cancel"
+        );
     }
 }

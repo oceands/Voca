@@ -1,10 +1,11 @@
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use specta::Type;
 use std::io::{Read, Write};
 
 pub const MAX_JSON_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_PCM_BYTES: usize = 256 * 1024 * 1024;
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceInfo {
     pub name: String,
@@ -112,14 +113,19 @@ pub fn write_frame<T: Serialize, W: Write>(
 ) -> Result<(), String> {
     let json = serde_json::to_vec(msg).map_err(|e| format!("Failed to encode IPC JSON: {e}"))?;
     if json.len() > MAX_JSON_BYTES {
-        return Err(format!("IPC JSON payload exceeds cap ({} bytes)", json.len()));
+        return Err(format!(
+            "IPC JSON payload exceeds cap ({} bytes)",
+            json.len()
+        ));
     }
     let pcm_bytes_len = pcm
         .len()
         .checked_mul(4)
         .ok_or_else(|| "PCM byte length overflow".to_string())?;
     if pcm_bytes_len > MAX_PCM_BYTES {
-        return Err(format!("IPC PCM payload exceeds cap ({pcm_bytes_len} bytes)"));
+        return Err(format!(
+            "IPC PCM payload exceeds cap ({pcm_bytes_len} bytes)"
+        ));
     }
 
     let mut out = Vec::with_capacity(8 + json.len() + pcm_bytes_len);
@@ -143,9 +149,8 @@ pub fn read_frame<T: DeserializeOwned, R: Read>(
     reader: &mut R,
 ) -> Result<Option<(T, Vec<f32>)>, String> {
     let mut len_buf = [0u8; 4];
-    match read_exact_or_eof(reader, &mut len_buf)? {
-        None => return Ok(None),
-        Some(()) => {}
+    if read_exact_or_eof(reader, &mut len_buf)?.is_none() {
+        return Ok(None);
     }
 
     let json_len = u32::from_le_bytes(len_buf) as usize;
@@ -164,7 +169,7 @@ pub fn read_frame<T: DeserializeOwned, R: Read>(
         .map_err(|e| format!("Failed reading IPC PCM length: {e}"))?;
 
     let pcm_bytes_len = u32::from_le_bytes(pcm_len_buf) as usize;
-    if pcm_bytes_len > MAX_PCM_BYTES || pcm_bytes_len % 4 != 0 {
+    if pcm_bytes_len > MAX_PCM_BYTES || !pcm_bytes_len.is_multiple_of(4) {
         return Err(format!("Invalid IPC PCM length: {pcm_bytes_len}"));
     }
 
@@ -176,8 +181,10 @@ pub fn read_frame<T: DeserializeOwned, R: Read>(
             .read_exact(&mut raw_pcm)
             .map_err(|e| format!("Failed reading IPC PCM payload: {e}"))?;
         raw_pcm
-            .chunks_exact(4)
-            .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|c| f32::from_le_bytes(*c))
             .collect()
     };
 
@@ -237,6 +244,8 @@ mod tests {
         assert!(matches!(d2, WorkerRequest::Feed));
         assert_eq!(p2, pcm);
 
-        assert!(read_frame::<WorkerRequest, _>(&mut cursor).unwrap().is_none());
+        assert!(read_frame::<WorkerRequest, _>(&mut cursor)
+            .unwrap()
+            .is_none());
     }
 }

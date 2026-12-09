@@ -3,8 +3,9 @@ import { Check, Search } from 'lucide-react';
 import { SectionPanel, SettingRow, ToggleSwitch } from '../components/SettingsPrimitives';
 import { ShortcutRecorder } from '../components/ShortcutRecorder';
 import { LANGUAGES, SORTED_LANGUAGES } from '../data/languages';
-import { getEngineLabel } from '../data/modelsCatalog';
-import { useVoca } from '../store/VocaContext';
+import { buildDefaultModelConfig, getEngineLabel, getModelById } from '../data/modelsCatalog';
+import { useModelStore } from '../stores/modelStore';
+import { useSettingsStore } from '../stores/settingsStore';
 import type { ShortcutBehavior } from '../types/voca';
 
 const BEHAVIOR_OPTIONS: { value: ShortcutBehavior; label: string; hint: string }[] = [
@@ -26,16 +27,17 @@ const BEHAVIOR_OPTIONS: { value: ShortcutBehavior; label: string; hint: string }
 ];
 
 export const GeneralView: React.FC = () => {
-  const {
-    settings,
-    updateSettings,
-    activeModel,
-    activeModelConfig,
-    updateActiveModelConfig,
-    toggleSelectedLanguage,
-    setSelectedLanguages,
-    setActiveNav,
-  } = useVoca();
+  const settings = useSettingsStore((s) => s.settings);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
+  const updateActiveModelConfig = useSettingsStore((s) => s.updateActiveModelConfig);
+  const toggleSelectedLanguage = useSettingsStore((s) => s.toggleSelectedLanguage);
+  const setSelectedLanguages = useSettingsStore((s) => s.setSelectedLanguages);
+  const setActiveNav = useSettingsStore((s) => s.setActiveNav);
+  const catalog = useModelStore((s) => s.catalog);
+
+  const activeModel = getModelById(catalog, settings.selectedModelId) ?? catalog[0];
+  const activeModelConfig =
+    settings.modelConfigs[activeModel.id] ?? buildDefaultModelConfig(activeModel);
 
   const [langQuery, setLangQuery] = useState('');
 
@@ -77,29 +79,29 @@ export const GeneralView: React.FC = () => {
         title="Dictation Languages"
         description="Choose the languages you dictate in. Models are scored across your selected languages (if more than 5 are selected, Models displays your overall average score)."
         rightSlot={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
             <span
-              className="font-mono-code text-xs px-2.5 py-1 rounded-full"
-              style={{
-                backgroundColor: 'var(--voca-teal-soft)',
-                color: 'var(--voca-teal-text)',
-              }}
+              className="font-mono-code text-xs"
+              style={{ color: 'var(--voca-text-muted)' }}
             >
               {settings.selectedLanguages.length} selected
             </span>
-            {settings.selectedLanguages.length > 1 && (
-              <button
-                type="button"
-                onClick={() => setSelectedLanguages(['en'])}
-                className="text-xs font-medium px-2.5 py-1 rounded-lg cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--voca-surface-subtle)',
-                  color: 'var(--voca-text-muted)',
-                  border: '1px solid var(--voca-border)',
-                }}
-              >
-                Reset to English
-              </button>
+            {(settings.selectedLanguages.length > 1 ||
+              settings.selectedLanguages[0] !== 'en') && (
+              <>
+                <span style={{ color: 'var(--voca-border-strong)' }} aria-hidden="true">
+                  ·
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedLanguages(['en'])}
+                  title="Reset to English"
+                  className="text-xs font-medium cursor-pointer hover:underline"
+                  style={{ color: 'var(--voca-teal-text)' }}
+                >
+                  Reset
+                </button>
+              </>
             )}
           </div>
         }

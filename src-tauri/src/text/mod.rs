@@ -1,4 +1,5 @@
 pub mod cleanup;
+pub mod polish;
 
 use crate::settings::{AppSettings, DictionaryEntry};
 

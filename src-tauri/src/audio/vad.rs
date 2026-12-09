@@ -1,6 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, Once};
-use transcribe_cpp::{init_backends_with, Backend, BackendMask, Model, ModelOptions, VadOptions, VadSession};
+use transcribe_cpp::{
+    init_backends_with, Backend, BackendMask, Model, ModelOptions, VadOptions, VadSession,
+};
 
 pub const FRAME_SIZE: usize = 512; // 32 ms @ 16 kHz
 pub const PRE_ROLL_FRAMES: usize = 14; // ~448 ms
@@ -68,7 +70,11 @@ impl VadEngine {
         filter_by_mask(samples_16k, &probs, threshold, streaming_mode)
     }
 
-    fn infer_silero_probs(&self, samples_16k: &[f32], model_path: &Path) -> Result<Vec<f32>, String> {
+    fn infer_silero_probs(
+        &self,
+        samples_16k: &[f32],
+        model_path: &Path,
+    ) -> Result<Vec<f32>, String> {
         CPU_BACKEND_INIT.call_once(|| {
             let _ = init_backends_with(None::<&Path>, BackendMask::for_backend(Backend::Cpu));
         });
@@ -270,7 +276,10 @@ mod tests {
     fn bundled_silero_vad_gguf_runs_inference_cleanly() {
         let vad_path =
             Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/models/silero-vad-v6.2-F32.gguf");
-        assert!(vad_path.is_file(), "bundled silero-vad-v6.2-F32.gguf must exist");
+        assert!(
+            vad_path.is_file(),
+            "bundled silero-vad-v6.2-F32.gguf must exist"
+        );
 
         let num_frames = 20;
         let samples = vec![0.0_f32; num_frames * FRAME_SIZE];
@@ -279,6 +288,8 @@ mod tests {
             .infer_silero_probs(&samples, &vad_path)
             .expect("Silero VAD GGUF inference should succeed on CPU");
         assert_eq!(probs.len(), num_frames);
-        assert!(probs.iter().all(|p| p.is_finite() && *p >= 0.0 && *p <= 1.0));
+        assert!(probs
+            .iter()
+            .all(|p| p.is_finite() && *p >= 0.0 && *p <= 1.0));
     }
 }

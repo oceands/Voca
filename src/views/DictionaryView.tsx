@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, BookOpen, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { SectionPanel, ToggleSwitch } from '../components/SettingsPrimitives';
-import { useVoca } from '../store/VocaContext';
+import { useSettingsStore } from '../stores/settingsStore';
 import type { DictionaryEntry, DictionaryEntryKind } from '../types/voca';
 
 type FilterTab = 'all' | 'word' | 'replacement';
@@ -14,8 +14,8 @@ function makeEntryId(): string {
 }
 
 export const DictionaryView: React.FC = () => {
-  const { settings, updateSettings } = useVoca();
-  const entries = settings.dictionary ?? [];
+  const entries = useSettingsStore((s) => s.settings.dictionary);
+  const updateDictionary = useSettingsStore((s) => s.updateDictionary);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterTab, setFilterTab] = useState<FilterTab>('all');
@@ -140,20 +140,10 @@ export const DictionaryView: React.FC = () => {
             caseSensitive: false,
           };
 
-    updateSettings((prev) => {
-      const current = prev.dictionary ?? [];
-      const nextDict = editingId
-        ? current.map((item) => (item.id === editingId ? nextEntry : item))
-        : [nextEntry, ...current];
-      return {
-        ...prev,
-        general: {
-          ...prev.general,
-          customWords: [],
-        },
-        dictionary: nextDict,
-      };
-    });
+    const nextDict = editingId
+      ? entries.map((item) => (item.id === editingId ? nextEntry : item))
+      : [nextEntry, ...entries];
+    updateDictionary(nextDict);
 
     closeForm();
   };
@@ -162,14 +152,7 @@ export const DictionaryView: React.FC = () => {
     if (editingId === id) {
       closeForm();
     }
-    updateSettings((prev) => ({
-      ...prev,
-      general: {
-        ...prev.general,
-        customWords: [],
-      },
-      dictionary: (prev.dictionary ?? []).filter((item) => item.id !== id),
-    }));
+    updateDictionary(entries.filter((item) => item.id !== id));
   };
 
   const handleFormKeyDown = (e: React.KeyboardEvent) => {

@@ -17,5 +17,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "models-registry.json"]
+  "include": ["src", "src-tauri/src/catalog/catalog.json"]
 }

@@ -32,6 +32,16 @@
   --voca-font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --voca-font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace;
 
+  --voca-logo-bg-start: #151720;
+  --voca-logo-bg-end: #0B0C0F;
+  --voca-logo-rim-start: rgba(248, 249, 250, 0.16);
+  --voca-logo-rim-end: rgba(248, 249, 250, 0.04);
+  --voca-logo-orb-start: #00F0CE;
+  --voca-logo-orb-mid: #00D4B4;
+  --voca-logo-orb-end: #FF4D79;
+  --voca-logo-star-stroke: rgba(248, 249, 250, 0.22);
+  --voca-logo-core: #F8F9FA;
+
   --voca-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.36);
   --voca-shadow-md: 0 12px 32px rgba(0, 0, 0, 0.48);
   --voca-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.68);
@@ -64,6 +74,16 @@
   --voca-state-ready: #0F8A5F;
   --voca-state-local: #3B5BDB;
   --voca-state-error: #DC2626;
+
+  --voca-logo-bg-start: #FFFFFF;
+  --voca-logo-bg-end: #ECEFF4;
+  --voca-logo-rim-start: rgba(11, 12, 15, 0.14);
+  --voca-logo-rim-end: rgba(11, 12, 15, 0.06);
+  --voca-logo-orb-start: #00C9AA;
+  --voca-logo-orb-mid: #00B89C;
+  --voca-logo-orb-end: #E63963;
+  --voca-logo-star-stroke: rgba(11, 12, 15, 0.14);
+  --voca-logo-core: #0B0C0F;
 
   --voca-shadow-sm: 0 2px 8px rgba(11, 12, 15, 0.05);
   --voca-shadow-md: 0 12px 28px rgba(11, 12, 15, 0.08);

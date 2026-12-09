@@ -1,18 +1,21 @@
 use futures_util::StreamExt;
 use reqwest::header::RANGE;
 use reqwest::StatusCode;
-use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::collections::HashMap;
 use std::fs::{self, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
+use tauri_specta::Event;
 use tokio::sync::Notify;
 
-const REGISTRY_JSON: &str = include_str!("../../models-registry.json");
+use crate::catalog::{all_models, model_by_id, vad_model_path, vad_spec};
+use crate::events::DownloadProgressEvent;
+
 const CONNECT_TIMEOUT_SECS: u64 = 15;
 const CHUNK_STALL_TIMEOUT_SECS: u64 = 60;
 
@@ -62,73 +65,137 @@ impl DownloadHandle {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct RegistryFile {
-    pub name: String,
-    pub url: String,
-    #[serde(default)]
-    pub sha256: Option<String>,
+pub struct ModelManager {
+    models_dir: PathBuf,
+    active_downloads: Mutex<HashMap<String, DownloadHandle>>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ModelRegistryEntry {
-    pub id: String,
-    #[allow(dead_code)]
-    pub repo: String,
-    #[allow(dead_code)]
-    pub engine: String,
-    #[allow(dead_code)]
-    pub runtime_ready: bool,
-    #[serde(default)]
-    pub live_preview: bool,
-    #[serde(default)]
-    #[allow(dead_code)]
-    pub license: Option<String>,
-    pub files: Vec<RegistryFile>,
-}
+impl ModelManager {
+    pub fn new(models_dir: PathBuf) -> Self {
+        let _ = fs::create_dir_all(&models_dir);
+        Self {
+            models_dir,
+            active_downloads: Mutex::new(HashMap::new()),
+        }
+    }
 
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct VadSpec {
-    pub id: String,
-    pub file_name: String,
-    pub url: String,
-}
+    pub fn models_dir(&self) -> &Path {
+        &self.models_dir
+    }
 
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ModelRegistry {
-    #[allow(dead_code)]
-    pub version: u32,
-    pub vad: VadSpec,
-    pub models: Vec<ModelRegistryEntry>,
-}
+    pub fn ensure_dir(&self) -> Result<(), String> {
+        fs::create_dir_all(&self.models_dir).map_err(|e| e.to_string())
+    }
 
-static REGISTRY: OnceLock<ModelRegistry> = OnceLock::new();
+    pub fn is_installed(&self, model_id: &str) -> bool {
+        is_model_installed(&self.models_dir, model_id)
+    }
 
-pub fn registry() -> &'static ModelRegistry {
-    REGISTRY.get_or_init(|| {
-        serde_json::from_str(REGISTRY_JSON).expect("models-registry.json must be valid JSON")
-    })
-}
+    pub fn list_installed(&self) -> Result<Vec<String>, String> {
+        self.ensure_dir()?;
+        let mut ids: Vec<String> = all_models()
+            .iter()
+            .filter(|spec| is_model_installed(&self.models_dir, &spec.id))
+            .map(|spec| spec.id.clone())
+            .collect();
 
-pub fn all_models() -> &'static [ModelRegistryEntry] {
-    &registry().models
-}
+        if let Ok(entries) = fs::read_dir(&self.models_dir) {
+            for entry in entries.flatten() {
+                if let Some(name) = entry.file_name().to_str() {
+                    if name != "vad"
+                        && !ids.iter().any(|existing| existing == name)
+                        && is_model_installed(&self.models_dir, name)
+                    {
+                        ids.push(name.to_string());
+                    }
+                }
+            }
+        }
+        Ok(ids)
+    }
 
-pub fn model_spec(model_id: &str) -> Option<&'static ModelRegistryEntry> {
-    registry().models.iter().find(|m| m.id == model_id)
-}
+    pub fn list_partial(&self) -> Result<Vec<String>, String> {
+        self.ensure_dir()?;
+        Ok(list_partial_models(&self.models_dir))
+    }
 
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DownloadProgressPayload {
-    pub model_id: String,
-    pub progress: u8,
-    pub downloaded_bytes: u64,
-    pub total_bytes: u64,
+    pub async fn download(&self, app: &AppHandle, model_id: &str) -> Result<(), String> {
+        self.ensure_dir()?;
+        let _spec = model_by_id(model_id)
+            .ok_or_else(|| format!("Model '{model_id}' is not registered in catalog.json."))?;
+
+        let handle = DownloadHandle::new();
+        {
+            let mut downloads = self
+                .active_downloads
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            if downloads.contains_key(model_id) {
+                return Ok(());
+            }
+            downloads.insert(model_id.to_string(), handle.clone());
+        }
+
+        let res =
+            download_model_files(app, model_id, &self.models_dir, Arc::clone(&handle.cancel)).await;
+
+        {
+            let mut downloads = self
+                .active_downloads
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            downloads.remove(model_id);
+        }
+        handle.done.notify_waiters();
+
+        if res.is_ok() {
+            let _ = ensure_silero_vad(app, &self.models_dir).await;
+        }
+        res
+    }
+
+    pub fn cancel_download(&self, model_id: &str) {
+        let downloads = self
+            .active_downloads
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if let Some(handle) = downloads.get(model_id) {
+            handle.cancel.cancel();
+        }
+    }
+
+    pub async fn delete_files(&self, model_id: &str) -> Result<(), String> {
+        self.ensure_dir()?;
+        let in_flight = {
+            let downloads = self
+                .active_downloads
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            downloads.get(model_id).cloned()
+        };
+        if let Some(handle) = in_flight {
+            handle.cancel.cancel();
+            let _ = tokio::time::timeout(Duration::from_secs(3), handle.done.notified()).await;
+        }
+
+        let target = self.models_dir.join(model_id);
+        if target.exists() {
+            if target.is_dir() {
+                fs::remove_dir_all(&target).map_err(|e| e.to_string())?;
+            } else {
+                fs::remove_file(&target).map_err(|e| e.to_string())?;
+            }
+        }
+        Ok(())
+    }
+
+    pub async fn ensure_vad(&self, app: &AppHandle) -> Result<PathBuf, String> {
+        ensure_silero_vad(app, &self.models_dir).await
+    }
+
+    pub fn vad_path(&self) -> PathBuf {
+        vad_model_path(&self.models_dir)
+    }
 }
 
 pub fn part_path_for(dest: &Path) -> PathBuf {
@@ -137,14 +204,13 @@ pub fn part_path_for(dest: &Path) -> PathBuf {
     PathBuf::from(os)
 }
 
-/// Checks if a model has all its required weights present and non-empty on disk.
 pub fn is_model_installed(models_dir: &Path, model_id: &str) -> bool {
     let dir = models_dir.join(model_id);
     if !dir.is_dir() {
         return false;
     }
 
-    if let Some(entry) = model_spec(model_id) {
+    if let Some(entry) = model_by_id(model_id) {
         let all_listed_present = !entry.files.is_empty()
             && entry.files.iter().all(|f| {
                 let path = dir.join(&f.name);
@@ -159,7 +225,6 @@ pub fn is_model_installed(models_dir: &Path, model_id: &str) -> bool {
     has_non_empty_weights(&dir)
 }
 
-/// Returns true if a model has a non-empty `.part` download waiting to resume.
 pub fn has_partial_download(models_dir: &Path, model_id: &str) -> bool {
     if is_model_installed(models_dir, model_id) {
         return false;
@@ -193,10 +258,7 @@ fn has_non_empty_weights(dir: &Path) -> bool {
     if let Ok(entries) = fs::read_dir(dir) {
         for entry in entries.flatten() {
             let p = entry.path();
-            let is_weights = matches!(
-                p.extension().and_then(|e| e.to_str()),
-                Some("gguf" | "bin")
-            );
+            let is_weights = matches!(p.extension().and_then(|e| e.to_str()), Some("gguf" | "bin"));
             if is_weights && p.metadata().map(|m| m.len() > 0).unwrap_or(false) {
                 return true;
             }
@@ -205,56 +267,24 @@ fn has_non_empty_weights(dir: &Path) -> bool {
     false
 }
 
-/// Resolves the primary `.gguf` (or legacy `.bin`) weights file for a model directory.
-pub fn resolve_model_file(models_dir: &Path, model_id: &str) -> Option<PathBuf> {
-    let dir = models_dir.join(model_id);
-    if let Some(entry) = model_spec(model_id) {
-        for f in &entry.files {
-            if f.name.ends_with(".gguf") || f.name.ends_with(".bin") {
-                let candidate = dir.join(&f.name);
-                if candidate.is_file() {
-                    return Some(candidate);
-                }
-            }
-        }
-    }
-    if dir.is_dir() {
-        if let Ok(entries) = fs::read_dir(&dir) {
-            for entry in entries.flatten() {
-                let p = entry.path();
-                if matches!(p.extension().and_then(|e| e.to_str()), Some("gguf" | "bin"))
-                    && p.metadata().map(|m| m.len() > 0).unwrap_or(false)
-                {
-                    return Some(p);
-                }
-            }
-        }
-    }
-    None
-}
-
-pub fn vad_model_path(models_dir: &Path) -> PathBuf {
-    models_dir.join("vad").join(&registry().vad.file_name)
-}
-
 pub async fn ensure_silero_vad(app: &AppHandle, models_dir: &Path) -> Result<PathBuf, String> {
     let target = vad_model_path(models_dir);
     if target.is_file() && target.metadata().map(|m| m.len() > 0).unwrap_or(false) {
         return Ok(target);
     }
-    let vad = &registry().vad;
+    let vad = vad_spec();
     let cancel = Arc::new(DownloadCancel::new());
     download_single_file(app, &vad.id, &vad.url, &target, None, cancel, 0, 1).await?;
     let size = target.metadata().map(|m| m.len()).unwrap_or(0);
-    let _ = app.emit(
-        "voca://model-download-progress",
-        DownloadProgressPayload {
-            model_id: vad.id.clone(),
-            progress: 100,
-            downloaded_bytes: size,
-            total_bytes: size,
-        },
-    );
+    let _ = DownloadProgressEvent {
+        model_id: vad.id.clone(),
+        progress: 100,
+        downloaded_bytes: size,
+        total_bytes: size,
+        file_index: 1,
+        file_count: 1,
+    }
+    .emit(app);
     Ok(target)
 }
 
@@ -264,9 +294,8 @@ pub async fn download_model_files(
     models_dir: &Path,
     cancel: Arc<DownloadCancel>,
 ) -> Result<(), String> {
-    let spec = model_spec(model_id).ok_or_else(|| {
-        format!("Model '{model_id}' is not registered in models-registry.json.")
-    })?;
+    let spec = model_by_id(model_id)
+        .ok_or_else(|| format!("Model '{model_id}' is not registered in catalog.json."))?;
 
     let model_dir = models_dir.join(model_id);
     fs::create_dir_all(&model_dir).map_err(|e| e.to_string())?;
@@ -307,15 +336,15 @@ pub async fn download_model_files(
         cumulative_bytes += downloaded;
     }
 
-    let _ = app.emit(
-        "voca://model-download-progress",
-        DownloadProgressPayload {
-            model_id: model_id.to_string(),
-            progress: 100,
-            downloaded_bytes: cumulative_bytes,
-            total_bytes: cumulative_bytes,
-        },
-    );
+    let _ = DownloadProgressEvent {
+        model_id: model_id.to_string(),
+        progress: 100,
+        downloaded_bytes: cumulative_bytes,
+        total_bytes: cumulative_bytes,
+        file_index: total_files as u32,
+        file_count: total_files as u32,
+    }
+    .emit(app);
 
     Ok(())
 }
@@ -352,7 +381,6 @@ async fn verify_file_sha256_async(path: &Path, expected_hex: &str) -> Result<(),
         .map_err(|e| format!("Checksum task failed: {e}"))?
 }
 
-/// Parses HTTP `Content-Range: bytes <start>-<end>/<total|*>` returning `(start, Option<total>)`.
 pub fn parse_content_range(header_val: Option<&str>) -> Option<(u64, Option<u64>)> {
     let val = header_val?.trim();
     let rest = val.strip_prefix("bytes ")?;
@@ -366,6 +394,7 @@ pub fn parse_content_range(header_val: Option<&str>) -> Option<(u64, Option<u64>
     Some((start, total))
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn download_single_file(
     app: &AppHandle,
     model_id: &str,
@@ -410,7 +439,9 @@ async fn download_single_file(
         if resp.status() == StatusCode::RANGE_NOT_SATISFIABLE {
             if let Some(expected_sha) = expected_sha256 {
                 if part_path.is_file()
-                    && verify_file_sha256_async(&part_path, expected_sha).await.is_ok()
+                    && verify_file_sha256_async(&part_path, expected_sha)
+                        .await
+                        .is_ok()
                 {
                     if dest.exists() {
                         let _ = fs::remove_file(dest);
@@ -427,7 +458,10 @@ async fn download_single_file(
         }
 
         if !resp.status().is_success() {
-            return Err(format!("Download failed with HTTP {} for {url}", resp.status()));
+            return Err(format!(
+                "Download failed with HTTP {} for {url}",
+                resp.status()
+            ));
         }
 
         if resp.status() == StatusCode::PARTIAL_CONTENT {
@@ -445,7 +479,9 @@ async fn download_single_file(
                     if attempt == 1 {
                         continue;
                     }
-                    return Err("Server returned mismatched Content-Range for partial resume".to_string());
+                    return Err(
+                        "Server returned mismatched Content-Range for partial resume".to_string(),
+                    );
                 }
             }
         }
@@ -510,24 +546,24 @@ async fn download_single_file(
         file.write_all(&chunk).map_err(|e| e.to_string())?;
         downloaded += chunk.len() as u64;
 
-        let file_pct = if total_bytes > 0 {
-            ((downloaded * 100) / total_bytes).min(99)
-        } else {
-            50
-        };
-        let overall_pct = (((file_index as u64 * 100) + file_pct) / total_files as u64).min(99) as u8;
+        let file_pct = (downloaded * 100)
+            .checked_div(total_bytes)
+            .map(|v| v.min(99))
+            .unwrap_or(50);
+        let overall_pct =
+            (((file_index as u64 * 100) + file_pct) / total_files as u64).min(99) as u8;
 
         if overall_pct as i16 != last_pct {
             last_pct = overall_pct as i16;
-            let _ = app.emit(
-                "voca://model-download-progress",
-                DownloadProgressPayload {
-                    model_id: model_id.to_string(),
-                    progress: overall_pct,
-                    downloaded_bytes: downloaded,
-                    total_bytes,
-                },
-            );
+            let _ = DownloadProgressEvent {
+                model_id: model_id.to_string(),
+                progress: overall_pct,
+                downloaded_bytes: downloaded,
+                total_bytes,
+                file_index: (file_index + 1) as u32,
+                file_count: total_files as u32,
+            }
+            .emit(app);
         }
     }
 
@@ -552,15 +588,6 @@ async fn download_single_file(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn parses_registry_json_models() {
-        let list = all_models();
-        assert_eq!(list.len(), 22);
-        assert!(list.iter().all(|m| m.runtime_ready));
-        assert!(model_spec("whisper-small").is_some());
-        assert!(model_spec("cohere-transcribe-arabic-07-2026").is_some());
-    }
 
     #[test]
     fn sha256_verification_accepts_match_and_rejects_mismatch() {
@@ -599,10 +626,7 @@ mod tests {
             parse_content_range(Some("bytes 1024-2047/4096")),
             Some((1024, Some(4096)))
         );
-        assert_eq!(
-            parse_content_range(Some("bytes 0-511/*")),
-            Some((0, None))
-        );
+        assert_eq!(parse_content_range(Some("bytes 0-511/*")), Some((0, None)));
         assert_eq!(parse_content_range(Some("items 0-10/20")), None);
         assert_eq!(parse_content_range(None), None);
     }

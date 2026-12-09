@@ -1,14 +1,17 @@
 pub mod keys;
 
 use std::collections::HashSet;
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
-use handy_keys::{Hotkey, KeyboardListener, KeyEvent};
-use tauri::{AppHandle, Emitter, Manager};
+use handy_keys::{Hotkey, KeyEvent, KeyboardListener};
+use tauri::{AppHandle, Manager};
+use tauri_specta::Event;
 
-use crate::notices::{AppNotice, NoticeCode, NoticeLevel, NoticeSource};
+use crate::events::{ShortcutRecordedEvent, ShortcutRecordingPreviewEvent};
+use crate::notices::{AppNotice, NoticeCenter, NoticeCode, NoticeLevel, NoticeSource};
+use crate::pipeline::DictationCoordinator;
 use keys::{format_hotkey, parse_shortcut_string};
 
 enum ShortcutCmd {
@@ -40,15 +43,14 @@ struct ShortcutStateMachine {
 
 impl ShortcutStateMachine {
     fn sync_blocking_set(&self, blocking: &Arc<Mutex<HashSet<Hotkey>>>) {
-        if let Ok(mut guard) = blocking.lock() {
-            guard.clear();
-            if !self.recording {
-                if let Some(hk) = self.transcribe_hotkey {
-                    guard.insert(hk);
-                }
-                if let Some(hk) = self.cancel_hotkey {
-                    guard.insert(hk);
-                }
+        let mut guard = blocking.lock().unwrap_or_else(PoisonError::into_inner);
+        guard.clear();
+        if !self.recording {
+            if let Some(hk) = self.transcribe_hotkey {
+                guard.insert(hk);
+            }
+            if let Some(hk) = self.cancel_hotkey {
+                guard.insert(hk);
             }
         }
     }
@@ -167,9 +169,7 @@ impl ShortcutManager {
     }
 
     pub fn start(&self, app: AppHandle, initial_transcribe: String) {
-        let Ok(mut guard) = self.cmd_tx.lock() else {
-            return;
-        };
+        let mut guard = self.cmd_tx.lock().unwrap_or_else(PoisonError::into_inner);
         if guard.is_some() {
             return;
         }
@@ -185,23 +185,21 @@ impl ShortcutManager {
     }
 
     pub fn set_transcribe_shortcut(&self, shortcut: String) {
-        if let Ok(guard) = self.cmd_tx.lock() {
-            if let Some(tx) = guard.as_ref() {
-                let _ = tx.send(ShortcutCmd::SetTranscribe(shortcut));
-            }
+        let guard = self.cmd_tx.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(tx) = guard.as_ref() {
+            let _ = tx.send(ShortcutCmd::SetTranscribe(shortcut));
         }
     }
 
     pub fn set_cancel_shortcut_active(&self, shortcut: Option<String>) {
-        if let Ok(guard) = self.cmd_tx.lock() {
-            if let Some(tx) = guard.as_ref() {
-                let _ = tx.send(ShortcutCmd::SetCancelActive(shortcut));
-            }
+        let guard = self.cmd_tx.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(tx) = guard.as_ref() {
+            let _ = tx.send(ShortcutCmd::SetCancelActive(shortcut));
         }
     }
 
     pub fn start_recording_shortcut(&self, _app: AppHandle) -> Result<(), String> {
-        let guard = self.cmd_tx.lock().map_err(|e| e.to_string())?;
+        let guard = self.cmd_tx.lock().unwrap_or_else(PoisonError::into_inner);
         let tx = guard
             .as_ref()
             .ok_or_else(|| "Shortcut listener thread is not running".to_string())?;
@@ -210,31 +208,30 @@ impl ShortcutManager {
     }
 
     pub fn stop_recording_shortcut(&self) {
-        if let Ok(guard) = self.cmd_tx.lock() {
-            if let Some(tx) = guard.as_ref() {
-                let _ = tx.send(ShortcutCmd::StopRecording);
-            }
+        let guard = self.cmd_tx.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(tx) = guard.as_ref() {
+            let _ = tx.send(ShortcutCmd::StopRecording);
         }
     }
 }
 
 fn parse_and_notify_transcribe(app: &AppHandle, shortcut_str: &str) -> Option<Hotkey> {
-    let state = app.state::<crate::VocaState>();
+    let notices = app.state::<Arc<NoticeCenter>>();
     match parse_shortcut_string(shortcut_str) {
         Ok(hk) => {
             log::info!("Registered global shortcut '{shortcut_str}'");
-            state.notices.clear(Some(app), NoticeSource::Shortcut);
+            notices.clear(Some(app), NoticeSource::Shortcut);
             Some(hk)
         }
         Err(msg) => {
             log::warn!("{msg}");
-            state.notices.set(
+            notices.set(
                 Some(app),
                 AppNotice::new(
-                    NoticeCode::ShortcutConflict,
+                    NoticeCode::ShortcutRegistrationFailed,
                     NoticeLevel::Warning,
                     NoticeSource::Shortcut,
-                    msg,
+                    Some(msg),
                 ),
             );
             None
@@ -251,28 +248,22 @@ fn parse_cancel_hotkey(transcribe: Option<Hotkey>, cancel_str: Option<&str>) -> 
     Some(cancel_hk)
 }
 
-fn run_hotkey_loop(
-    app: AppHandle,
-    rx: mpsc::Receiver<ShortcutCmd>,
-    initial_transcribe: String,
-) {
+fn run_hotkey_loop(app: AppHandle, rx: mpsc::Receiver<ShortcutCmd>, initial_transcribe: String) {
     let blocking_hotkeys: Arc<Mutex<HashSet<Hotkey>>> = Arc::new(Mutex::new(HashSet::new()));
     let listener = match KeyboardListener::new_with_blocking(Arc::clone(&blocking_hotkeys))
         .or_else(|_| KeyboardListener::new())
     {
         Ok(l) => l,
         Err(err) => {
-            let msg = format!(
-                "Global shortcuts could not start ({err}). Check Accessibility permissions or use the Home Record button."
-            );
-            log::warn!("{msg}");
-            app.state::<crate::VocaState>().notices.set(
+            let msg = format!("{err}");
+            log::warn!("Global shortcuts could not start ({msg})");
+            app.state::<Arc<NoticeCenter>>().set(
                 Some(&app),
                 AppNotice::new(
-                    NoticeCode::ShortcutConflict,
+                    NoticeCode::ShortcutRegistrationFailed,
                     NoticeLevel::Warning,
                     NoticeSource::Shortcut,
-                    msg,
+                    Some(msg),
                 ),
             );
             return;
@@ -318,17 +309,17 @@ fn run_hotkey_loop(
         match listener.recv_timeout(Duration::from_millis(15)) {
             Ok(event) => {
                 for output in machine.handle_key_event(&event) {
-                    let state = app.state::<crate::VocaState>();
+                    let coord = app.state::<Arc<DictationCoordinator>>();
                     match output {
-                        ShortcutOutput::TranscribePressed => state.coordinator.shortcut_pressed(),
-                        ShortcutOutput::TranscribeReleased => state.coordinator.shortcut_released(),
-                        ShortcutOutput::CancelPressed => state.coordinator.cancel(),
+                        ShortcutOutput::TranscribePressed => coord.shortcut_pressed(),
+                        ShortcutOutput::TranscribeReleased => coord.shortcut_released(),
+                        ShortcutOutput::CancelPressed => coord.cancel(),
                         ShortcutOutput::RecordingPreview(combo) => {
-                            let _ = app.emit("voca://shortcut-recording-preview", combo);
+                            let _ = ShortcutRecordingPreviewEvent(combo).emit(&app);
                         }
                         ShortcutOutput::RecordingCommitted(combo) => {
                             log::info!("Shortcut recorded: '{combo}'");
-                            let _ = app.emit("voca://shortcut-recorded", combo);
+                            let _ = ShortcutRecordedEvent(combo).emit(&app);
                         }
                     }
                 }
@@ -391,7 +382,9 @@ mod tests {
         #[cfg(target_os = "macos")]
         assert_eq!(
             out_up,
-            vec![ShortcutOutput::RecordingCommitted("Right Option".to_string())]
+            vec![ShortcutOutput::RecordingCommitted(
+                "Right Option".to_string()
+            )]
         );
     }
 
@@ -411,12 +404,16 @@ mod tests {
         #[cfg(not(target_os = "macos"))]
         assert_eq!(
             out_ca,
-            vec![ShortcutOutput::RecordingPreview("Left Ctrl+Left Alt".to_string())]
+            vec![ShortcutOutput::RecordingPreview(
+                "Left Ctrl+Left Alt".to_string()
+            )]
         );
         #[cfg(target_os = "macos")]
         assert_eq!(
             out_ca,
-            vec![ShortcutOutput::RecordingPreview("Left Ctrl+Left Option".to_string())]
+            vec![ShortcutOutput::RecordingPreview(
+                "Left Ctrl+Left Option".to_string()
+            )]
         );
 
         let space_down = key_event(

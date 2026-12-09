@@ -7,11 +7,7 @@ const MAX_CHUNK_SAMPLES: usize = 40 * SAMPLE_RATE;
 
 /// Splits recordings longer than 40 s at the longest low-probability pause near every ~30 s mark
 /// (clamped strictly to `[5 s, 40 s]`).
-pub fn split_long_audio(
-    samples_16k: &[f32],
-    frame_probs: &[f32],
-    threshold: f32,
-) -> Vec<Vec<f32>> {
+pub fn split_long_audio(samples_16k: &[f32], frame_probs: &[f32], threshold: f32) -> Vec<Vec<f32>> {
     if samples_16k.is_empty() {
         return Vec::new();
     }

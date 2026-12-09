@@ -30,17 +30,17 @@ export const AcousticBlossomLogo: React.FC<AcousticBlossomLogoProps> = ({
     >
       <defs>
         <linearGradient id={bgId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#151720" />
-          <stop offset="100%" stopColor="#0B0C0F" />
+          <stop offset="0%" style={{ stopColor: 'var(--voca-logo-bg-start)' }} />
+          <stop offset="100%" style={{ stopColor: 'var(--voca-logo-bg-end)' }} />
         </linearGradient>
         <linearGradient id={rimId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="rgba(248, 249, 250, 0.16)" />
-          <stop offset="100%" stopColor="rgba(248, 249, 250, 0.04)" />
+          <stop offset="0%" style={{ stopColor: 'var(--voca-logo-rim-start)' }} />
+          <stop offset="100%" style={{ stopColor: 'var(--voca-logo-rim-end)' }} />
         </linearGradient>
         <linearGradient id={orbId} x1="12%" y1="10%" x2="88%" y2="92%">
-          <stop offset="0%" stopColor="#00F0CE" />
-          <stop offset="56%" stopColor="#00D4B4" />
-          <stop offset="100%" stopColor="#FF4D79" />
+          <stop offset="0%" style={{ stopColor: 'var(--voca-logo-orb-start)' }} />
+          <stop offset="56%" style={{ stopColor: 'var(--voca-logo-orb-mid)' }} />
+          <stop offset="100%" style={{ stopColor: 'var(--voca-logo-orb-end)' }} />
         </linearGradient>
         <radialGradient id={sheenId} cx="38%" cy="30%" r="65%">
           <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.26" />
@@ -103,7 +103,7 @@ export const AcousticBlossomLogo: React.FC<AcousticBlossomLogoProps> = ({
       <path
         d="M 64 35 C 67 52 76 61 93 64 C 76 67 67 76 64 93 C 61 76 52 67 35 64 C 52 61 61 52 64 35 Z"
         fill="none"
-        stroke="rgba(248, 249, 250, 0.22)"
+        style={{ stroke: 'var(--voca-logo-star-stroke)' }}
         strokeWidth="0.9"
       >
         {animated && (
@@ -119,7 +119,7 @@ export const AcousticBlossomLogo: React.FC<AcousticBlossomLogoProps> = ({
         )}
       </path>
 
-      <circle cx="64" cy="64" r="5.8" fill="#F8F9FA">
+      <circle cx="64" cy="64" r="5.8" style={{ fill: 'var(--voca-logo-core)' }}>
         {animated && (
           <animate
             attributeName="r"

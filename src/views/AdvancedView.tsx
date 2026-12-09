@@ -1,8 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Eye, EyeOff, Loader2, Sparkles, Volume2, Wand2, XCircle } from 'lucide-react';
 import { SectionPanel, SettingRow, ToggleSwitch } from '../components/SettingsPrimitives';
+import { getModelById } from '../data/modelsCatalog';
 import { bridge } from '../lib/bridge';
-import { useVoca } from '../store/VocaContext';
+import { useModelStore } from '../stores/modelStore';
+import { usePipelineStore } from '../stores/pipelineStore';
+import { useSettingsStore } from '../stores/settingsStore';
 import type {
   LlmPromptPreset,
   LlmTestResult,
@@ -66,15 +69,15 @@ const OVERLAY_POSITIONS: { value: OverlayPosition; label: string }[] = [
 ];
 
 export const AdvancedView: React.FC = () => {
-  const {
-    settings,
-    updateSettings,
-    audioDevices,
-    modelLoadedInMemory,
-    unloadModelNow,
-    activeModel,
-    triggerOverlayTest,
-  } = useVoca();
+  const settings = useSettingsStore((s) => s.settings);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
+  const catalog = useModelStore((s) => s.catalog);
+  const modelLoadedInMemory = useModelStore((s) => s.modelLoadedInMemory);
+  const unloadModelNow = useModelStore((s) => s.unloadModelNow);
+  const audioDevices = usePipelineStore((s) => s.audioDevices);
+  const triggerOverlayTest = usePipelineStore((s) => s.triggerOverlayTest);
+
+  const activeModel = getModelById(catalog, settings.selectedModelId) ?? catalog[0];
 
   const adv = settings.advanced;
   const [showApiKey, setShowApiKey] = useState(false);
@@ -117,6 +120,7 @@ export const AdvancedView: React.FC = () => {
         ok: false,
         latencyMs: 0,
         message: err instanceof Error ? err.message : String(err),
+        sample: null,
       });
     } finally {
       setTestingLlm(false);

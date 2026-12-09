@@ -1,10 +1,12 @@
+use std::sync::Arc;
 use tauri::State;
 
 use crate::audio;
-use crate::history::DictationEntry;
-use crate::VocaState;
+use crate::managers::history::DictationEntry;
+use crate::pipeline::DictationCoordinator;
 
 #[tauri::command]
+#[specta::specta]
 pub async fn list_audio_devices() -> Vec<String> {
     tokio::task::spawn_blocking(audio::list_audio_devices)
         .await
@@ -12,23 +14,29 @@ pub async fn list_audio_devices() -> Vec<String> {
 }
 
 #[tauri::command]
-pub async fn start_recording(state: State<'_, VocaState>) -> Result<(), String> {
-    state.coordinator.manual_start().await
+#[specta::specta]
+pub async fn start_recording(
+    coordinator: State<'_, Arc<DictationCoordinator>>,
+) -> Result<(), String> {
+    coordinator.manual_start().await
 }
 
 #[tauri::command]
+#[specta::specta]
 pub async fn stop_and_transcribe(
-    state: State<'_, VocaState>,
+    coordinator: State<'_, Arc<DictationCoordinator>>,
 ) -> Result<Option<DictationEntry>, String> {
-    state.coordinator.manual_stop().await
+    coordinator.manual_stop().await
 }
 
 #[tauri::command]
-pub fn cancel_recording(state: State<'_, VocaState>) {
-    state.coordinator.cancel();
+#[specta::specta]
+pub fn cancel_recording(coordinator: State<'_, Arc<DictationCoordinator>>) {
+    coordinator.cancel();
 }
 
 #[tauri::command]
+#[specta::specta]
 pub fn play_test_chime(kind: String, volume: f32) {
     audio::play_chime(&kind, volume);
 }

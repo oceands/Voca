@@ -1,21 +1,40 @@
 import React, { useState } from 'react';
-import { Download, FolderOpen, Loader2, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
+import {
+  Download,
+  FolderOpen,
+  Loader2,
+  Monitor,
+  Moon,
+  RefreshCw,
+  ShieldCheck,
+  Sun,
+  Trash2,
+} from 'lucide-react';
 import { AcousticBlossomLogo } from '../components/AcousticBlossomLogo';
 import { SectionPanel, SettingRow } from '../components/SettingsPrimitives';
-import { bridge, isTauriRuntime } from '../lib/bridge';
+import { bridge } from '../lib/bridge';
 import { SORTED_LANGUAGES } from '../data/languages';
-import { useVoca } from '../store/VocaContext';
+import { useHistoryStore } from '../stores/historyStore';
+import { useSettingsStore } from '../stores/settingsStore';
 import type { ThemeMode, UpdateCheckResult } from '../types/voca';
 
-const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
-  { value: 'obsidian', label: 'Obsidian (Dark)' },
-  { value: 'pearl', label: 'Pearl (Light)' },
-  { value: 'system', label: 'System Default' },
+const THEME_OPTIONS: {
+  value: ThemeMode;
+  label: string;
+  icon: React.ComponentType<{ size?: number }>;
+}[] = [
+  { value: 'obsidian', label: 'Obsidian', icon: Moon },
+  { value: 'pearl', label: 'Pearl', icon: Sun },
+  { value: 'system', label: 'System', icon: Monitor },
 ];
 
 export const AboutView: React.FC = () => {
-  const { settings, updateSettings, appPaths, dictations, clearDictations, showToast } =
-    useVoca();
+  const settings = useSettingsStore((s) => s.settings);
+  const updateSettings = useSettingsStore((s) => s.updateSettings);
+  const appPaths = useSettingsStore((s) => s.appPaths);
+  const showToast = useSettingsStore((s) => s.showToast);
+  const dictations = useHistoryStore((s) => s.dictations);
+  const clearDictations = useHistoryStore((s) => s.clearDictations);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
 
@@ -28,6 +47,8 @@ export const AboutView: React.FC = () => {
       setUpdateResult({
         status: 'error',
         currentVersion: appPaths?.version ?? '0.1.0',
+        latestVersion: null,
+        notes: null,
         message: err instanceof Error ? err.message : String(err),
       });
     } finally {
@@ -53,8 +74,6 @@ export const AboutView: React.FC = () => {
     URL.revokeObjectURL(url);
     showToast('Exported dictations JSON');
   };
-
-  const runtimeLabel = isTauriRuntime() ? 'Tauri v2 Native (Rust)' : 'Vite Web Preview';
 
   return (
     <div className="flex flex-col gap-6">
@@ -99,7 +118,7 @@ export const AboutView: React.FC = () => {
               </span>
             </div>
             <p className="text-xs mt-1.5" style={{ color: 'var(--voca-text-muted)' }}>
-              Open-source local voice dictation · {runtimeLabel}
+              Open-source local voice dictation
             </p>
           </div>
         </div>
@@ -183,18 +202,19 @@ export const AboutView: React.FC = () => {
 
       {/* Appearance & Application Language */}
       <SectionPanel
-        title="Theme &amp; Language"
-        description="Switch between Obsidian (Dark) and Pearl (Light), or choose the interface language."
+        title="Appearance &amp; Language"
+        description="Personalize Voca's look and interface language."
       >
         <SettingRow
-          label="Application theme"
-          description="Obsidian uses deep obsidian charcoal (#0B0C0F); Pearl uses crisp light paper (#F8F9FA)."
+          label="Theme"
+          description="Choose dark, light, or follow your system setting."
         >
           <div
             className="inline-flex rounded-xl p-1 gap-1"
             style={{ backgroundColor: 'var(--voca-surface-subtle)' }}
           >
             {THEME_OPTIONS.map((opt) => {
+              const Icon = opt.icon;
               const active = settings.appearance.theme === opt.value;
               return (
                 <button
@@ -206,7 +226,7 @@ export const AboutView: React.FC = () => {
                       appearance: { ...prev.appearance, theme: opt.value },
                     }))
                   }
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer transition-colors"
                   style={{
                     backgroundColor: active ? 'var(--voca-surface)' : 'transparent',
                     color: active ? 'var(--voca-text)' : 'var(--voca-text-muted)',
@@ -215,7 +235,8 @@ export const AboutView: React.FC = () => {
                       : '1px solid transparent',
                   }}
                 >
-                  {opt.label}
+                  <Icon size={13} />
+                  <span>{opt.label}</span>
                 </button>
               );
             })}
@@ -223,7 +244,7 @@ export const AboutView: React.FC = () => {
         </SettingRow>
 
         <SettingRow
-          label="Application language"
+          label="Interface language"
           description="Display language used across menus and settings."
         >
           <select

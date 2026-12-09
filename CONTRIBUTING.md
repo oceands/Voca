@@ -1,78 +1,66 @@
 # Contributing to Voca
 
-Thank you for helping build **Voca**! This guide explains the project layout, how to run checks, how to add new models, and how to wire new Rust inference backends.
+Thank you for helping build **Voca**, an open-source, local-first voice dictation app for **Windows** and **macOS**.
 
----
+## Supported Platforms
 
-## Quick Setup
+Voca targets **Windows 10/11 (x86_64)** and **macOS (Apple Silicon / Universal)** exclusively. Please keep pull requests scoped to Windows and macOS cleanly without introducing Linux, X11, or Wayland dependencies.
+
+## Prerequisites
+
+### Common
+- **Node.js 22+** and `npm`
+- **Rust stable** (`rustup toolchain install stable`) with `rustfmt` and `clippy`
+
+### Windows
+- **Visual Studio Build Tools 2022** (Desktop development with C++)
+- **CMake** on `PATH`
+- **LLVM / libclang** (`LIBCLANG_PATH="C:\Program Files\LLVM\bin"`)
+
+### macOS
+- **Xcode Command Line Tools** (`xcode-select --install`)
+
+## Development Workflow
 
 ```bash
-git clone https://github.com/<your-org>/voca.git
-cd voca
+# Install frontend dependencies
 npm install
+
+# Run the desktop app in development mode (auto-generates src/bindings.ts)
+npm run tauri dev
+
+# Run browser UI preview without compiling Rust (uses localStorage fallback)
+npm run dev
 ```
 
-### Useful NPM Scripts
+### Runtime CLI Flags
+Voca accepts optional runtime flags that override behavior for the current session without modifying `settings.json`:
+- `--start-hidden` — start silently in the tray without opening the main window
+- `--no-tray` — disable the tray / menu bar icon for this session
+- `--debug` — enable verbose debug logging (`RUST_LOG` overrides if set)
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev:app` | Launch the native Tauri desktop app with hot-reloading UI & auto-rebuilt Rust |
-| `npm run build:exe` | Compile standalone release binary (`src-tauri/target/release/voca.exe`) & installers |
-| `npm run check:ui` | Type-check the React / TypeScript frontend (`tsc -b`) |
-| `npm run check:rust` | Type-check the Rust backend (`cargo check`) |
-| `npm run build` | Build production frontend assets into `dist/` |
+## Checks & Tests
 
-> **Note:** On Windows dev machines with fresh toolchains, ensure `cargo`, `cmake`, and `clang` (`LIBCLANG_PATH=C:\Program Files\LLVM\bin`) are in your `PATH`.
-
----
-
-## How to Add a New Model
-
-Voca splits model metadata into two synced places:
-
-1. **Download Manifest — `models-registry.json`:**
-   Add an entry under `"models"` with a unique `"id"`, `"repo"`, `"engine"` (`whisper-ggml`, `onnx-tdt`, `onnx-ctc`, or `audio-llm`), `"runtimeReady"` boolean, and the exact `"files"` array pointing to public Hugging Face `resolve/main/...` URLs:
-
-   ```json
-   {
-     "id": "my-model-id",
-     "repo": "org/my-model-repo",
-     "engine": "whisper-ggml",
-     "runtimeReady": true,
-     "files": [
-       {
-         "name": "ggml-model.bin",
-         "url": "https://huggingface.co/org/my-model-repo/resolve/main/ggml-model.bin"
-       }
-     ]
-   }
-   ```
-
-   Both Rust (`src-tauri/src/downloader.rs` via `include_str!`) and TypeScript (`src/data/modelsCatalog.ts`) read `models-registry.json` automatically at compile time.
-
-2. **UI Catalog & Scoring — `src/data/modelsCatalog.ts`:**
-   Add a matching entry to `RAW_MODELS_CATALOG` with `id`, `name`, `description`, `supportedLanguages`, `scores` (`0–100` Voca Resonance Score per language), `speed` (`1–4`), `sizeLabel`, `sizeMb`, `engine`, and `defaultParams`.
-
----
-
-## How to Add a New Inference Engine (`onnx-tdt`, `onnx-ctc`, `audio-llm`)
-
-Currently **`whisper-ggml`** models run offline via `whisper-rs` (`whisper.cpp`). All 29 models download real weights from Hugging Face to `<data_dir>/models/<model-id>/`, and non-Whisper engines route through `src-tauri/src/engines/mod.rs`.
-
-To implement a new engine (for example Parakeet TDT or SenseVoice CTC via `ort`):
-
-1. Implement the `TranscriptionBackend` trait (`id`, `is_loaded`, `unload`, `transcribe`) in a new module under `src-tauri/src/engines/` (e.g. `src-tauri/src/engines/onnx_tdt.rs`).
-2. Wire your module in `src-tauri/src/engines/mod.rs` inside `EngineRouter::transcribe`.
-3. Flip `"runtimeReady": true` for the supported model IDs in `models-registry.json`.
-
----
-
-## Before Opening a Pull Request
-
-Run both checks and confirm they exit `0`:
+Run all checks locally before opening a PR:
 
 ```bash
-npm run check:ui
-npm run check:rust
+# Frontend
+npm test
+npx tsc --noEmit
 npm run build
+
+# Rust backend
+cargo fmt --manifest-path src-tauri/Cargo.toml --check
+cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
+cargo test --manifest-path src-tauri/Cargo.toml
 ```
+
+> Note: Running `cargo test` executes `export_bindings_to_frontend`, which keeps `src/bindings.ts` synchronized with Rust IPC commands and events.
+
+## Adding or Updating ASR Models
+
+All offline model metadata, Resonance Scores, capabilities, and Hugging Face artifact URLs live in a single unified catalog:
+
+1. Edit [`src-tauri/src/catalog/catalog.json`](src-tauri/src/catalog/catalog.json).
+2. Pin every artifact URL to an immutable commit hash (`resolve/<commit>/...`) and include its exact lowercase 64-character `sha256` hex digest.
+3. Verify the catalog integrity tests with `cargo test --manifest-path src-tauri/Cargo.toml catalog` and `npm test`.

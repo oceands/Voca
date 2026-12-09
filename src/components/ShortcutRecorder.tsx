@@ -74,25 +74,19 @@ export const ShortcutRecorder: React.FC<ShortcutRecorderProps> = ({
 
     if (isTauriRuntime()) {
       (async () => {
-        const uPreview = await bridge.listenEvent<string>(
-          'voca://shortcut-recording-preview',
-          (combo) => {
-            if (active && !committed && combo) setPreview(combo);
-          }
-        );
+        const uPreview = await bridge.onShortcutRecordingPreview((combo) => {
+          if (active && !committed && combo) setPreview(combo);
+        });
         if (!active) {
           uPreview();
           return;
         }
         unlisteners.push(uPreview);
 
-        const uRecorded = await bridge.listenEvent<string>(
-          'voca://shortcut-recorded',
-          (combo) => {
-            if (!active) return;
-            commitCombo(combo);
-          }
-        );
+        const uRecorded = await bridge.onShortcutRecorded((combo) => {
+          if (!active) return;
+          commitCombo(combo);
+        });
         if (!active) {
           uRecorded();
           unlisteners.forEach((fn) => fn());

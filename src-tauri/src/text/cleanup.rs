@@ -46,10 +46,7 @@ fn filler_regex(include_english: bool) -> &'static Regex {
     } else {
         static UNIV_RE: OnceLock<Regex> = OnceLock::new();
         UNIV_RE.get_or_init(|| {
-            let pat = format!(
-                r"(?i)(^|[.!?\s,])\b{}\b[,]?",
-                universal_filler_pattern()
-            );
+            let pat = format!(r"(?i)(^|[.!?\s,])\b{}\b[,]?", universal_filler_pattern());
             Regex::new(&pat).expect("valid universal filler regex")
         })
     }
@@ -78,8 +75,10 @@ pub fn clean_transcript(
 
     if filler_removal {
         let lang_norm = language.trim().to_lowercase();
-        let include_english =
-            lang_norm.is_empty() || lang_norm == "auto" || lang_norm == "en" || lang_norm.starts_with("en-");
+        let include_english = lang_norm.is_empty()
+            || lang_norm == "auto"
+            || lang_norm == "en"
+            || lang_norm.starts_with("en-");
         out = strip_fillers(&out, include_english);
         out = collapse_stutters(&out);
     }
@@ -126,11 +125,12 @@ pub fn clean_transcript(
 
 fn strip_fillers(input: &str, include_english: bool) -> String {
     // Only capitalize the following word at positions where a sentence-opening filler was removed
-    let after_openers = opener_regex(include_english).replace_all(input, |caps: &regex::Captures| {
-        let prefix = caps.get(1).map(|m| m.as_str()).unwrap_or("");
-        let next_ch = caps.get(2).map(|m| m.as_str()).unwrap_or("");
-        format!("{prefix}{}", next_ch.to_uppercase())
-    });
+    let after_openers =
+        opener_regex(include_english).replace_all(input, |caps: &regex::Captures| {
+            let prefix = caps.get(1).map(|m| m.as_str()).unwrap_or("");
+            let next_ch = caps.get(2).map(|m| m.as_str()).unwrap_or("");
+            format!("{prefix}{}", next_ch.to_uppercase())
+        });
 
     let stripped = filler_regex(include_english).replace_all(&after_openers, "$1");
     let collapsed = extra_space_regex().replace_all(&stripped, " ");
@@ -209,7 +209,11 @@ fn split_edge_punct(token: &str) -> (&str, &str, &str) {
     if start_byte >= end_byte {
         return (token, "", "");
     }
-    (&token[..start_byte], &token[start_byte..end_byte], &token[end_byte..])
+    (
+        &token[..start_byte],
+        &token[start_byte..end_byte],
+        &token[end_byte..],
+    )
 }
 
 fn apply_exact_replacements(tokens: &mut Vec<DictToken>, dictionary: &[DictionaryEntry]) {
@@ -474,10 +478,7 @@ mod tests {
             &[],
             "en",
         );
-        assert_eq!(
-            cleaned,
-            "Check settings.json and v0.1.0 today. It works!"
-        );
+        assert_eq!(cleaned, "Check settings.json and v0.1.0 today. It works!");
     }
 
     #[test]
@@ -516,7 +517,12 @@ mod tests {
         ];
 
         assert_eq!(
-            clean_transcript("open voka and open the inside page, please.", false, &dict, "en"),
+            clean_transcript(
+                "open voka and open the inside page, please.",
+                false,
+                &dict,
+                "en"
+            ),
             "open Voca and open the Insights page, please."
         );
 

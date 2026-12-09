@@ -25,7 +25,7 @@ export const SectionPanel: React.FC<SectionPanelProps> = ({
         className="px-5 py-4 flex items-center justify-between gap-4"
         style={{ borderBottom: '1px solid var(--voca-border)' }}
       >
-        <div>
+        <div className="min-w-0 flex-1">
           <h2 className="text-base font-semibold" style={{ color: 'var(--voca-text)' }}>
             {title}
           </h2>
@@ -35,7 +35,7 @@ export const SectionPanel: React.FC<SectionPanelProps> = ({
             </p>
           )}
         </div>
-        {rightSlot}
+        {rightSlot && <div className="shrink-0">{rightSlot}</div>}
       </div>
       <div className="divide-y" style={{ borderColor: 'var(--voca-border)' }}>
         {children}

@@ -3,8 +3,11 @@ import { DictationPill } from './components/DictationPill';
 import { LeftNav } from './components/LeftNav';
 import { NoticeBanner } from './components/NoticeBanner';
 import { PermissionBanner } from './components/PermissionBanner';
+import { TitleBar } from './components/TitleBar';
 import { isTauriRuntime } from './lib/bridge';
-import { VocaProvider, useVoca } from './store/VocaContext';
+import { usePipelineStore } from './stores/pipelineStore';
+import { useSettingsStore } from './stores/settingsStore';
+import { useAppBootstrap } from './stores/useAppBootstrap';
 import { AboutView } from './views/AboutView';
 import { AdvancedView } from './views/AdvancedView';
 import { DictionaryView } from './views/DictionaryView';
@@ -13,17 +16,39 @@ import { HomeView } from './views/HomeView';
 import { InsightsView } from './views/InsightsView';
 import { ModelsView } from './views/ModelsView';
 
-const VocaShell: React.FC = () => {
-  const {
-    activeNav,
-    pipelineState,
-    liveTranscript,
-    audioLevels,
-    isPillVisible,
-    settings,
-    cancelDictation,
-    toastMessage,
-  } = useVoca();
+const WebPreviewPill: React.FC = () => {
+  const pipelineState = usePipelineStore((s) => s.pipelineState);
+  const liveTranscript = usePipelineStore((s) => s.liveTranscript);
+  const audioLevels = usePipelineStore((s) => s.audioLevels);
+  const testPillActive = usePipelineStore((s) => s.testPillActive);
+  const startDictation = usePipelineStore((s) => s.startDictation);
+  const cancelDictation = usePipelineStore((s) => s.cancelDictation);
+  const overlayPosition = useSettingsStore((s) => s.settings.advanced.overlayPosition);
+  const transcribeShortcut = useSettingsStore((s) => s.settings.general.transcribeShortcut);
+
+  const effectivePipelineState =
+    testPillActive && pipelineState === 'idle' ? 'listening' : pipelineState;
+  const isPillVisible = overlayPosition !== 'hidden';
+
+  return (
+    <DictationPill
+      visible={isPillVisible}
+      pipelineState={effectivePipelineState}
+      audioLevels={audioLevels}
+      streamText={liveTranscript ? { committed: liveTranscript, tentative: '' } : undefined}
+      position={overlayPosition}
+      shortcut={transcribeShortcut}
+      onStartDictation={startDictation}
+      onDismiss={cancelDictation}
+    />
+  );
+};
+
+export const App: React.FC = () => {
+  useAppBootstrap();
+
+  const activeNav = useSettingsStore((s) => s.activeNav);
+  const toastMessage = useSettingsStore((s) => s.toastMessage);
 
   const renderActiveView = () => {
     switch (activeNav) {
@@ -46,34 +71,25 @@ const VocaShell: React.FC = () => {
 
   return (
     <div
-      className="h-screen w-screen flex overflow-hidden"
+      className="h-screen w-screen flex flex-col overflow-hidden"
       style={{ backgroundColor: 'var(--voca-bg)', color: 'var(--voca-text)' }}
     >
-      {/* Left Navigation Bar */}
-      <LeftNav />
+      <TitleBar />
 
-      {/* Main Scrollable Content Area */}
-      <main className="flex-1 h-full overflow-y-auto px-8 py-7">
-        <div className="max-w-4xl mx-auto pb-16">
-          <PermissionBanner />
-          <NoticeBanner />
-          {renderActiveView()}
-        </div>
-      </main>
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        <LeftNav />
 
-      {/* Minimal Floating Dictation Pill (web preview; native Tauri uses dedicated pill window) */}
-      {!isTauriRuntime() && (
-        <DictationPill
-          visible={isPillVisible}
-          pipelineState={pipelineState}
-          audioLevels={audioLevels}
-          streamText={liveTranscript ? { committed: liveTranscript, tentative: '' } : undefined}
-          position={settings.advanced.overlayPosition}
-          onDismiss={cancelDictation}
-        />
-      )}
+        <main className="flex-1 h-full overflow-y-auto px-8 py-7">
+          <div className="max-w-4xl mx-auto pb-16">
+            <PermissionBanner />
+            <NoticeBanner />
+            {renderActiveView()}
+          </div>
+        </main>
+      </div>
 
-      {/* Toast Notification */}
+      {!isTauriRuntime() && <WebPreviewPill />}
+
       {toastMessage && (
         <div
           role="status"
@@ -89,14 +105,6 @@ const VocaShell: React.FC = () => {
         </div>
       )}
     </div>
-  );
-};
-
-export const App: React.FC = () => {
-  return (
-    <VocaProvider>
-      <VocaShell />
-    </VocaProvider>
   );
 };
 

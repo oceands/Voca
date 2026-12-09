@@ -14,14 +14,14 @@ import {
 } from 'lucide-react';
 import { LANGUAGES } from '../data/languages';
 import {
+  computeDynamicBadges,
   getCompositeScore,
   getCoverageCount,
   getScoreTier,
-  MODELS_CATALOG,
-  UNLISTED_OTHER_MODELS_COUNT,
 } from '../data/modelsCatalog';
 import { bridge } from '../lib/bridge';
-import { useVoca } from '../store/VocaContext';
+import { useModelStore } from '../stores/modelStore';
+import { useSettingsStore } from '../stores/settingsStore';
 import type { ModelSpec } from '../types/voca';
 
 const SpeedBars: React.FC<{ speed: 1 | 2 | 3 | 4 }> = ({ speed }) => {
@@ -90,19 +90,20 @@ const ScorePill: React.FC<{ score?: number | null; emphasize?: boolean; title?: 
 };
 
 export const ModelsView: React.FC = () => {
-  const {
-    settings,
-    appPaths,
-    installedModelIds,
-    partialModelIds,
-    downloadingModels,
-    downloadModel,
-    cancelDownload,
-    deleteModel,
-    selectModel,
-    setActiveNav,
-    showToast,
-  } = useVoca();
+  const settings = useSettingsStore((s) => s.settings);
+  const selectModel = useSettingsStore((s) => s.selectModel);
+  const setActiveNav = useSettingsStore((s) => s.setActiveNav);
+  const showToast = useSettingsStore((s) => s.showToast);
+
+  const catalog = useModelStore((s) => s.catalog);
+  const computeTier = useModelStore((s) => s.computeTier);
+  const installedModelIds = useModelStore((s) => s.installedModelIds);
+  const partialModelIds = useModelStore((s) => s.partialModelIds);
+  const downloadingModels = useModelStore((s) => s.downloadingModels);
+  const downloadModel = useModelStore((s) => s.downloadModel);
+  const cancelDownload = useModelStore((s) => s.cancelDownload);
+  const discardPartialDownload = useModelStore((s) => s.discardPartialDownload);
+  const deleteModel = useModelStore((s) => s.deleteModel);
 
   const [search, setSearch] = useState('');
   const [onlyLivePreview, setOnlyLivePreview] = useState(false);
@@ -114,9 +115,14 @@ export const ModelsView: React.FC = () => {
   const showAvgCol = selectedLanguages.length >= 2;
   const visibleLangCols = showPerLanguageCols ? selectedLanguages : [];
 
+  const dynamicBadges = useMemo(
+    () => computeDynamicBadges(catalog, selectedLanguages, computeTier),
+    [catalog, computeTier, selectedLanguages]
+  );
+
   const filteredModels = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return MODELS_CATALOG.filter((m) => {
+    return catalog.filter((m) => {
       if (onlyLivePreview && !m.livePreview) return false;
       if (onlyTranslates && !m.translates) return false;
       if (!q) return true;
@@ -126,7 +132,7 @@ export const ModelsView: React.FC = () => {
         m.engine.toLowerCase().includes(q)
       );
     });
-  }, [onlyLivePreview, onlyTranslates, search]);
+  }, [catalog, onlyLivePreview, onlyTranslates, search]);
 
   const onComputerModels = useMemo(
     () => filteredModels.filter((m) => installedModelIds.includes(m.id)),
@@ -176,7 +182,7 @@ export const ModelsView: React.FC = () => {
     .filter(Boolean)
     .join(' ');
 
-  const gridTemplateColumns = `minmax(220px, 1fr) ${scoreColsTemplate} 52px 66px 124px`;
+  const gridTemplateColumns = `minmax(220px, 1fr) ${scoreColsTemplate} 52px 66px 136px`;
 
   const languageSummaryLabel =
     selectedLanguages.length <= 3
@@ -190,6 +196,7 @@ export const ModelsView: React.FC = () => {
     const hasPartial = !installed && partialModelIds.includes(model.id);
     const composite = getCompositeScore(model, selectedLanguages);
     const coverageCount = getCoverageCount(model, selectedLanguages);
+    const rowBadges = dynamicBadges[model.id] ?? [];
 
     return (
       <div
@@ -244,8 +251,9 @@ export const ModelsView: React.FC = () => {
                 {model.license}
               </span>
             )}
-            {model.badge && (
+            {rowBadges.map((badge) => (
               <span
+                key={badge}
                 className="text-xs px-2 py-0.5 rounded-full"
                 style={{
                   backgroundColor: 'var(--voca-surface-subtle)',
@@ -253,9 +261,9 @@ export const ModelsView: React.FC = () => {
                   border: '1px solid var(--voca-border)',
                 }}
               >
-                {model.badge}
+                {badge}
               </span>
-            )}
+            ))}
             {model.livePreview && (
               <span title="Supports live streaming preview" style={{ color: 'var(--voca-teal-text)' }}>
                 <Radio size={13} />
@@ -391,21 +399,45 @@ export const ModelsView: React.FC = () => {
                 <X size={13} />
               </button>
             </div>
+          ) : hasPartial ? (
+            <div className="flex items-center justify-end gap-1">
+              <button
+                type="button"
+                onClick={() => downloadModel(model.id)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: 'var(--voca-teal-soft)',
+                  color: 'var(--voca-teal-text)',
+                  border: '1px solid var(--voca-teal)',
+                }}
+              >
+                <ArrowDownToLine size={12} />
+                <span>Resume</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => discardPartialDownload(model.id)}
+                title="Cancel & remove partial download"
+                aria-label={`Cancel partial download for ${model.name}`}
+                className="p-1.5 rounded-lg cursor-pointer transition-colors hover:bg-[var(--voca-rose-soft)] hover:text-[var(--voca-rose-text)]"
+                style={{ color: 'var(--voca-text-muted)' }}
+              >
+                <X size={13} />
+              </button>
+            </div>
           ) : (
             <button
               type="button"
               onClick={() => downloadModel(model.id)}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors"
               style={{
-                backgroundColor: hasPartial ? 'var(--voca-teal-soft)' : 'var(--voca-surface-subtle)',
-                color: hasPartial ? 'var(--voca-teal-text)' : 'var(--voca-text)',
-                border: hasPartial
-                  ? '1px solid var(--voca-teal)'
-                  : '1px solid var(--voca-border-strong)',
+                backgroundColor: 'var(--voca-surface-subtle)',
+                color: 'var(--voca-text)',
+                border: '1px solid var(--voca-border-strong)',
               }}
             >
               <ArrowDownToLine size={12} />
-              <span>{hasPartial ? 'Resume' : 'Download'}</span>
+              <span>Download</span>
             </button>
           )}
         </div>
@@ -462,24 +494,6 @@ export const ModelsView: React.FC = () => {
             <span>Languages in General</span>
           </button>
         </div>
-      </div>
-
-      {/* Real local storage directory strip */}
-      <div
-        className="px-4 py-2.5 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs"
-        style={{
-          backgroundColor: 'var(--voca-surface)',
-          border: '1px solid var(--voca-border)',
-          color: 'var(--voca-text-muted)',
-        }}
-      >
-        <span>
-          Models saved to{' '}
-          <code className="font-mono-code" style={{ color: 'var(--voca-text)' }}>
-            {appPaths?.modelsDir ?? '%APPDATA%\\com.voca.desktop\\models\\'}
-          </code>
-        </span>
-        <span>5 Whisper Local models transcribe offline now · All 29 download from Hugging Face</span>
       </div>
 
       {/* Inline Voca Score Legend */}
@@ -665,16 +679,6 @@ export const ModelsView: React.FC = () => {
             </div>
           </>
         )}
-
-        <div
-          className="px-4 py-3 text-xs"
-          style={{
-            color: 'var(--voca-text-muted)',
-            borderTop: '1px solid var(--voca-border)',
-          }}
-        >
-          {UNLISTED_OTHER_MODELS_COUNT} more models aren&apos;t tuned for dictation. Search to find one.
-        </div>
       </div>
     </div>
   );

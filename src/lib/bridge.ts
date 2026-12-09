@@ -1,14 +1,29 @@
-import { invoke } from '@tauri-apps/api/core';
-import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { type UnlistenFn } from '@tauri-apps/api/event';
+import {
+  commands,
+  events,
+  type AppSettings as BindingsAppSettings,
+  type DictationEntry as BindingsDictationEntry,
+  type DownloadProgressEvent,
+  type Result,
+} from '../bindings';
+import { FALLBACK_CATALOG_ROOT } from '../data/modelsCatalog';
 import type {
   AppNotice,
   AppPaths,
   AppSettings,
+  CatalogRoot,
+  DeviceInfo,
   DictationEntry,
+  DictionaryEntry,
   LlmTestResult,
+  ModelConfig,
   NoticeCode,
   NoticeSource,
   PermissionStatus,
+  PipelineState,
+  StreamTextPayload,
+  ThemeMode,
   UpdateCheckResult,
 } from '../types/voca';
 
@@ -25,30 +40,74 @@ export function isTauriRuntime(): boolean {
 const DEFAULT_FALLBACK_PATHS: AppPaths = {
   dataDir: '%APPDATA%\\com.voca.desktop\\',
   settingsPath: '%APPDATA%\\com.voca.desktop\\settings.json',
-  dictationsPath: '%APPDATA%\\com.voca.desktop\\dictations.json',
+  dictationsPath: '%APPDATA%\\com.voca.desktop\\voca.db',
   modelsDir: '%APPDATA%\\com.voca.desktop\\models\\',
-  platform: typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac') ? 'macos' : 'windows',
+  platform:
+    typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac')
+      ? 'macos'
+      : 'windows',
   version: '0.1.0',
 };
 
-export interface DownloadProgressPayload {
-  modelId: string;
-  progress: number;
-  downloadedBytes: number;
-  totalBytes: number;
+export type DownloadProgressPayload = DownloadProgressEvent;
+
+function unwrap<T>(res: Result<T, string>): T {
+  if (res.status === 'ok') {
+    return res.data;
+  }
+  throw new Error(res.error);
+}
+
+function toBindingsDictation(entry: DictationEntry): BindingsDictationEntry {
+  return {
+    id: entry.id,
+    text: entry.text,
+    createdAt: entry.createdAt,
+    durationSec: entry.durationSec,
+    wordCount: entry.wordCount,
+    modelId: entry.modelId,
+    modelName: entry.modelName,
+    language: entry.language,
+    targetApp: entry.targetApp ?? null,
+    audioFile: entry.audioFile ?? null,
+    saved: entry.saved ?? false,
+  };
+}
+
+function fromBindingsSettings(raw: BindingsAppSettings): AppSettings {
+  return raw as unknown as AppSettings;
+}
+
+function fromBindingsDictation(raw: BindingsDictationEntry): DictationEntry {
+  return raw as DictationEntry;
 }
 
 export const bridge = {
   async getAppPaths(): Promise<AppPaths> {
     if (isTauriRuntime()) {
-      return invoke<AppPaths>('get_app_paths');
+      return commands.getAppPaths();
     }
     return DEFAULT_FALLBACK_PATHS;
   },
 
+  async getModelCatalog(): Promise<CatalogRoot> {
+    if (isTauriRuntime()) {
+      return commands.getModelCatalog();
+    }
+    return FALLBACK_CATALOG_ROOT;
+  },
+
+  async probeComputeDevices(): Promise<DeviceInfo[]> {
+    if (isTauriRuntime()) {
+      return unwrap(await commands.probeComputeDevices());
+    }
+    return [];
+  },
+
   async loadSettings(): Promise<AppSettings | null> {
     if (isTauriRuntime()) {
-      return invoke<AppSettings | null>('load_settings');
+      const res = unwrap(await commands.loadSettings());
+      return res ? fromBindingsSettings(res) : null;
     }
     const raw = localStorage.getItem(STORAGE_KEYS.settings);
     if (!raw) return null;
@@ -61,20 +120,73 @@ export const bridge = {
 
   async saveSettings(settings: AppSettings): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('save_settings', { settings });
+      unwrap(await commands.saveSettings(settings as unknown as BindingsAppSettings));
       return;
     }
     localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
   },
 
-  async loadDictations(): Promise<DictationEntry[] | null> {
+  async updateDictionary(
+    entries: DictionaryEntry[],
+    fallbackSettings?: AppSettings
+  ): Promise<AppSettings | null> {
     if (isTauriRuntime()) {
-      return invoke<DictationEntry[]>('load_dictations');
+      const updated = unwrap(await commands.updateDictionary(entries));
+      return fromBindingsSettings(updated);
+    }
+    if (fallbackSettings) {
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(fallbackSettings));
+      return fallbackSettings;
+    }
+    return null;
+  },
+
+  async updateModelConfig(
+    modelId: string,
+    config: ModelConfig,
+    fallbackSettings?: AppSettings
+  ): Promise<AppSettings | null> {
+    if (isTauriRuntime()) {
+      const updated = unwrap(await commands.updateModelConfig(modelId, config));
+      return fromBindingsSettings(updated);
+    }
+    if (fallbackSettings) {
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(fallbackSettings));
+      return fallbackSettings;
+    }
+    return null;
+  },
+
+  async setSelectedModel(
+    modelId: string,
+    fallbackSettings?: AppSettings
+  ): Promise<AppSettings | null> {
+    if (isTauriRuntime()) {
+      const updated = unwrap(await commands.setSelectedModel(modelId));
+      return fromBindingsSettings(updated);
+    }
+    if (fallbackSettings) {
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(fallbackSettings));
+      return fallbackSettings;
+    }
+    return null;
+  },
+
+  async loadDictations(
+    limit: number | null = null,
+    offset: number | null = null
+  ): Promise<DictationEntry[] | null> {
+    if (isTauriRuntime()) {
+      const list = unwrap(await commands.loadDictations(limit, offset));
+      return list.map(fromBindingsDictation);
     }
     const raw = localStorage.getItem(STORAGE_KEYS.dictations);
     if (!raw) return null;
     try {
-      return JSON.parse(raw) as DictationEntry[];
+      const parsed = JSON.parse(raw) as DictationEntry[];
+      const start = offset ?? 0;
+      const end = limit !== null ? start + limit : undefined;
+      return parsed.slice(start, end);
     } catch {
       return null;
     }
@@ -82,7 +194,7 @@ export const bridge = {
 
   async saveDictation(entry: DictationEntry, allItems: DictationEntry[]): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('save_dictation', { entry });
+      unwrap(await commands.saveDictation(toBindingsDictation(entry)));
       return;
     }
     localStorage.setItem(STORAGE_KEYS.dictations, JSON.stringify(allItems));
@@ -90,7 +202,7 @@ export const bridge = {
 
   async deleteDictation(id: string, remaining: DictationEntry[]): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('delete_dictation', { id });
+      unwrap(await commands.deleteDictation(id));
       return;
     }
     localStorage.setItem(STORAGE_KEYS.dictations, JSON.stringify(remaining));
@@ -98,7 +210,7 @@ export const bridge = {
 
   async clearDictations(): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('clear_dictations');
+      unwrap(await commands.clearDictations());
       return;
     }
     localStorage.setItem(STORAGE_KEYS.dictations, JSON.stringify([]));
@@ -106,35 +218,35 @@ export const bridge = {
 
   async listAudioDevices(): Promise<string[]> {
     if (isTauriRuntime()) {
-      return invoke<string[]>('list_audio_devices');
+      return commands.listAudioDevices();
     }
     return ['System Default Microphone', 'Built-in Array Microphone'];
   },
 
   async listInstalledModels(): Promise<string[]> {
     if (isTauriRuntime()) {
-      return invoke<string[]>('list_installed_models');
+      return unwrap(await commands.listInstalledModels());
     }
     return [];
   },
 
   async listPartialModels(): Promise<string[]> {
     if (isTauriRuntime()) {
-      return invoke<string[]>('list_partial_models');
+      return unwrap(await commands.listPartialModels());
     }
     return [];
   },
 
   async getNotices(): Promise<AppNotice[]> {
     if (isTauriRuntime()) {
-      return invoke<AppNotice[]>('get_notices');
+      return commands.getNotices();
     }
     return [];
   },
 
   async dismissNotice(source: NoticeSource, code: NoticeCode): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('dismiss_notice', { source, code });
+      await commands.dismissNotice(source, code);
     }
   },
 
@@ -154,93 +266,94 @@ export const bridge = {
 
   async downloadModel(modelId: string): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('download_model', { modelId });
+      unwrap(await commands.downloadModel(modelId));
     }
   },
 
   async cancelModelDownload(modelId: string): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('cancel_model_download', { modelId });
+      unwrap(await commands.cancelModelDownload(modelId));
     }
   },
 
   async deleteModelFiles(modelId: string): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('delete_model_files', { modelId });
+      unwrap(await commands.deleteModelFiles(modelId));
     }
   },
 
   async unloadActiveModel(): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('unload_active_model');
+      unwrap(await commands.unloadActiveModel());
     }
   },
 
   async startRecording(): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('start_recording');
+      unwrap(await commands.startRecording());
     }
   },
 
   async stopAndTranscribe(): Promise<DictationEntry | null> {
     if (isTauriRuntime()) {
-      return invoke<DictationEntry | null>('stop_and_transcribe');
+      const res = unwrap(await commands.stopAndTranscribe());
+      return res ? fromBindingsDictation(res) : null;
     }
     return null;
   },
 
   async cancelRecording(): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('cancel_recording');
+      await commands.cancelRecording();
     }
   },
 
   async playTestChime(kind: 'start' | 'stop', volume: number): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('play_test_chime', { kind, volume });
+      await commands.playTestChime(kind, volume);
     }
   },
 
   async playDictationAudio(audioFile: string, volume?: number): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('play_dictation_audio', { audioFile, volume });
+      unwrap(await commands.playDictationAudio(audioFile, volume ?? null));
     }
   },
 
   async retryDictation(id: string): Promise<DictationEntry | null> {
     if (isTauriRuntime()) {
-      return invoke<DictationEntry>('retry_dictation', { id });
+      return fromBindingsDictation(unwrap(await commands.retryDictation(id)));
     }
     return null;
   },
 
   async setPillState(visible: boolean, position: string): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('set_pill_state', { visible, position });
+      unwrap(await commands.setPillState(visible, position));
     }
   },
 
   async resizePillWindow(width: number, height: number): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('resize_pill_window', { width, height });
+      unwrap(await commands.resizePillWindow(width, height));
     }
   },
 
   async startShortcutRecording(): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('start_shortcut_recording');
+      unwrap(await commands.startShortcutRecording());
     }
   },
 
   async stopShortcutRecording(): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('stop_shortcut_recording');
+      await commands.stopShortcutRecording();
     }
   },
 
   async openDataDir(): Promise<boolean> {
     if (isTauriRuntime()) {
-      await invoke('open_data_dir');
+      unwrap(await commands.openDataDir());
       return true;
     }
     return false;
@@ -248,7 +361,7 @@ export const bridge = {
 
   async openModelsDir(): Promise<boolean> {
     if (isTauriRuntime()) {
-      await invoke('open_models_dir');
+      unwrap(await commands.openModelsDir());
       return true;
     }
     return false;
@@ -256,7 +369,7 @@ export const bridge = {
 
   async openLogDir(): Promise<boolean> {
     if (isTauriRuntime()) {
-      await invoke('open_log_dir');
+      unwrap(await commands.openLogDir());
       return true;
     }
     return false;
@@ -268,18 +381,19 @@ export const bridge = {
     apiKey: string
   ): Promise<LlmTestResult> {
     if (isTauriRuntime()) {
-      return invoke<LlmTestResult>('test_llm_connection', { endpoint, model, apiKey });
+      return commands.testLlmConnection(endpoint, model, apiKey);
     }
     return {
       ok: false,
       latencyMs: 0,
       message: 'Connection test runs inside the Tauri desktop app.',
+      sample: null,
     };
   },
 
   async getPermissionStatus(): Promise<PermissionStatus> {
     if (isTauriRuntime()) {
-      return invoke<PermissionStatus>('get_permission_status');
+      return commands.getPermissionStatus();
     }
     return {
       microphone: 'unknown',
@@ -289,32 +403,91 @@ export const bridge = {
 
   async openAccessibilitySettings(): Promise<void> {
     if (isTauriRuntime()) {
-      await invoke('open_accessibility_settings');
+      unwrap(await commands.openAccessibilitySettings());
     }
   },
 
   async requestMicrophonePermission(): Promise<'granted' | 'denied' | 'unknown'> {
     if (isTauriRuntime()) {
-      return invoke<'granted' | 'denied' | 'unknown'>('request_microphone_permission');
+      const status = unwrap(await commands.requestMicrophonePermission());
+      if (status === 'granted' || status === 'denied') return status;
+      return 'unknown';
     }
     return 'unknown';
   },
 
   async checkForUpdates(): Promise<UpdateCheckResult> {
     if (isTauriRuntime()) {
-      return invoke<UpdateCheckResult>('check_for_updates');
+      return commands.checkForUpdates();
     }
     return {
       status: 'unconfigured',
       currentVersion: '0.1.0',
+      latestVersion: null,
+      notes: null,
       message: 'Update check runs inside the Tauri desktop app.',
     };
   },
 
-  async listenEvent<T>(eventName: string, handler: (payload: T) => void): Promise<UnlistenFn> {
-    if (!isTauriRuntime()) {
-      return () => undefined;
-    }
-    return listen<T>(eventName, (event) => handler(event.payload));
+  onPipelineState(handler: (state: PipelineState) => void): Promise<UnlistenFn> {
+    if (!isTauriRuntime()) return Promise.resolve(() => undefined);
+    return events.pipelineStateEvent.listen((ev) => handler(ev.payload as PipelineState));
+  },
+
+  onPipelineError(handler: (err: string) => void): Promise<UnlistenFn> {
+    if (!isTauriRuntime()) return Promise.resolve(() => undefined);
+    return events.pipelineErrorEvent.listen((ev) => handler(ev.payload));
+  },
+
+  onAudioLevels(handler: (levels: number[]) => void): Promise<UnlistenFn> {
+    if (!isTauriRuntime()) return Promise.resolve(() => undefined);
+    return events.audioLevelsEvent.listen((ev) => handler(ev.payload));
+  },
+
+  onStreamText(handler: (payload: StreamTextPayload) => void): Promise<UnlistenFn> {
+    if (!isTauriRuntime()) return Promise.resolve(() => undefined);
+    return events.streamTextEvent.listen((ev) => handler(ev.payload));
+  },
+
+  onDictationCompleted(handler: (entry: DictationEntry) => void): Promise<UnlistenFn> {
+    if (!isTauriRuntime()) return Promise.resolve(() => undefined);
+    return events.dictationCompletedEvent.listen((ev) =>
+      handler(fromBindingsDictation(ev.payload))
+    );
+  },
+
+  onDownloadProgress(handler: (payload: DownloadProgressPayload) => void): Promise<UnlistenFn> {
+    if (!isTauriRuntime()) return Promise.resolve(() => undefined);
+    return events.downloadProgressEvent.listen((ev) => handler(ev.payload));
+  },
+
+  onNoticesUpdated(handler: (notices: AppNotice[]) => void): Promise<UnlistenFn> {
+    if (!isTauriRuntime()) return Promise.resolve(() => undefined);
+    return events.noticesUpdatedEvent.listen((ev) => handler(ev.payload));
+  },
+
+  onThemeChanged(handler: (theme: ThemeMode) => void): Promise<UnlistenFn> {
+    if (!isTauriRuntime()) return Promise.resolve(() => undefined);
+    return events.themeChangedEvent.listen((ev) => handler(ev.payload as ThemeMode));
+  },
+
+  onSettingsChanged(handler: (settings: AppSettings) => void): Promise<UnlistenFn> {
+    if (!isTauriRuntime()) return Promise.resolve(() => undefined);
+    return events.settingsChangedEvent.listen((ev) => handler(fromBindingsSettings(ev.payload)));
+  },
+
+  onModelUnloaded(handler: (modelId: string | null) => void): Promise<UnlistenFn> {
+    if (!isTauriRuntime()) return Promise.resolve(() => undefined);
+    return events.modelUnloadedEvent.listen((ev) => handler(ev.payload));
+  },
+
+  onShortcutRecordingPreview(handler: (combo: string) => void): Promise<UnlistenFn> {
+    if (!isTauriRuntime()) return Promise.resolve(() => undefined);
+    return events.shortcutRecordingPreviewEvent.listen((ev) => handler(ev.payload));
+  },
+
+  onShortcutRecorded(handler: (combo: string) => void): Promise<UnlistenFn> {
+    if (!isTauriRuntime()) return Promise.resolve(() => undefined);
+    return events.shortcutRecordedEvent.listen((ev) => handler(ev.payload));
   },
 };

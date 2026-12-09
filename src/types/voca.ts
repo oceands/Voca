@@ -1,3 +1,17 @@
+import type {
+  AppNotice as BindingsAppNotice,
+  AppPaths as BindingsAppPaths,
+  CatalogModel as BindingsCatalogModel,
+  CatalogRoot as BindingsCatalogRoot,
+  DeviceInfo as BindingsDeviceInfo,
+  LlmTestResult as BindingsLlmTestResult,
+  NoticeCode as BindingsNoticeCode,
+  NoticeLevel as BindingsNoticeLevel,
+  NoticeSource as BindingsNoticeSource,
+  PermissionStatus as BindingsPermissionStatus,
+  StreamTextEvent,
+  UpdateCheckResult as BindingsUpdateCheckResult,
+} from '../bindings';
 import type { LanguageCode } from '../data/languages';
 
 export type { LanguageCode };
@@ -16,36 +30,49 @@ export type DictionaryEntryKind = 'word' | 'replacement';
 export interface DictionaryEntry {
   id: string;
   kind: DictionaryEntryKind;
-  misspelling?: string | null;
+  misspelling: string | null;
   word: string;
-  caseSensitive?: boolean;
+  caseSensitive: boolean;
 }
 
 export type ModelEngine = 'audio-llm' | 'whisper-ggml' | 'onnx-tdt' | 'onnx-ctc';
 
 export type ScoreTier = 'studio' | 'strong' | 'usable' | 'limited';
 
-export type ModelBadge = 'Recommended' | 'Faster' | 'More accurate';
+export type CatalogModel = BindingsCatalogModel;
+export type CatalogRoot = BindingsCatalogRoot;
+export type DeviceInfo = BindingsDeviceInfo;
 
 export interface ModelSpec {
   id: string;
   name: string;
   description: string;
-  badge?: ModelBadge;
   livePreview: boolean;
   translates: boolean;
   /** Original Voca Resonance Score (0–100) per supported language */
   scores: Partial<Record<LanguageCode, number>>;
+  benchmarks: {
+    accuracy: number;
+    speed: number;
+    multilingual: number;
+    efficiency: number;
+  };
+  capabilities: {
+    streaming: boolean;
+    translate: boolean;
+    languageDetection: boolean;
+  };
   supportedLanguages: LanguageCode[];
   speed: 1 | 2 | 3 | 4;
   sizeLabel: string;
   sizeMb: number;
   engine: ModelEngine;
-  repo?: string;
-  nativeEngineReady?: boolean;
+  repo: string;
+  nativeEngineReady: boolean;
   downloadFileName?: string;
-  license?: string;
+  license: string;
   sha256?: string;
+  files: { name: string; url: string; sha256?: string | null }[];
   defaultParams: {
     computeDevice: 'auto' | 'gpu' | 'cpu';
     quantization?: 'Q4_K_M' | 'Q8_0' | 'FP16';
@@ -69,33 +96,15 @@ export interface DictationEntry {
   modelId: string;
   modelName: string;
   language: string;
-  targetApp?: string;
+  targetApp?: string | null;
   audioFile?: string | null;
   saved?: boolean;
 }
 
-export type NoticeCode =
-  | 'noMicrophone'
-  | 'micPermissionDenied'
-  | 'microphoneSilent'
-  | 'modelMissing'
-  | 'modelLoadFailed'
-  | 'transcriptionFailed'
-  | 'pasteBlockedAdmin'
-  | 'pasteFailed'
-  | 'postProcessFailed'
-  | 'shortcutConflict';
-
-export type NoticeLevel = 'error' | 'warning';
-export type NoticeSource = 'dictation' | 'model' | 'shortcut';
-
-export interface AppNotice {
-  code: NoticeCode;
-  level: NoticeLevel;
-  source: NoticeSource;
-  message: string;
-  createdAt: string;
-}
+export type NoticeCode = BindingsNoticeCode;
+export type NoticeLevel = BindingsNoticeLevel;
+export type NoticeSource = BindingsNoticeSource;
+export type AppNotice = BindingsAppNotice;
 
 export type ShortcutBehavior = 'smart' | 'hold' | 'toggle';
 
@@ -115,32 +124,14 @@ export type ThemeMode = 'obsidian' | 'pearl' | 'system';
 
 export type LlmPromptPreset = 'clean' | 'email' | 'bullets' | 'custom';
 
-export interface LlmTestResult {
-  ok: boolean;
-  latencyMs: number;
-  message: string;
-  sample?: string;
-}
-
-export interface PermissionStatus {
-  microphone: 'granted' | 'denied' | 'unknown';
-  accessibility: 'granted' | 'denied' | 'notApplicable';
-}
-
-export interface UpdateCheckResult {
-  status: 'upToDate' | 'available' | 'unconfigured' | 'error';
-  currentVersion: string;
-  latestVersion?: string;
-  notes?: string;
-  message: string;
-}
+export type LlmTestResult = BindingsLlmTestResult;
+export type PermissionStatus = BindingsPermissionStatus;
+export type UpdateCheckResult = BindingsUpdateCheckResult;
+export type AppPaths = BindingsAppPaths;
 
 export type PipelineState = 'idle' | 'listening' | 'transcribing' | 'ready';
 
-export interface StreamTextPayload {
-  committed: string;
-  tentative: string;
-}
+export type StreamTextPayload = StreamTextEvent;
 
 export interface ModelConfig {
   computeDevice: 'auto' | 'gpu' | 'cpu';
@@ -191,12 +182,12 @@ export interface AppSettings {
     audioFeedbackEnabled: boolean;
     audioFeedbackVolume: number;
     muteWhileRecording: boolean;
-    llmPolishEnabled?: boolean;
-    llmEndpoint?: string | null;
-    llmModel?: string | null;
-    llmApiKey?: string | null;
-    llmPromptPreset?: LlmPromptPreset;
-    llmCustomPrompt?: string;
+    llmPolishEnabled: boolean;
+    llmEndpoint: string | null;
+    llmModel: string | null;
+    llmApiKey: string | null;
+    llmPromptPreset: LlmPromptPreset;
+    llmCustomPrompt: string;
     experimental: {
       contextAwareFormatting: boolean;
       fillerWordRemoval: boolean;
@@ -208,13 +199,4 @@ export interface AppSettings {
     theme: ThemeMode;
     appLanguage: string;
   };
-}
-
-export interface AppPaths {
-  dataDir: string;
-  settingsPath: string;
-  dictationsPath: string;
-  modelsDir: string;
-  platform: string;
-  version: string;
 }

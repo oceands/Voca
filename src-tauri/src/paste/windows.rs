@@ -5,18 +5,18 @@ use std::sync::{Arc, Mutex, Once};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use windows::core::{PCWSTR, PWSTR, w};
+use windows::core::{w, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{
-    CloseHandle, ERROR_ACCESS_DENIED, GlobalFree, HANDLE, HGLOBAL, HINSTANCE, HWND, LPARAM,
-    LRESULT, NO_ERROR, SetLastError, WPARAM,
+    CloseHandle, GlobalFree, SetLastError, ERROR_ACCESS_DENIED, HANDLE, HGLOBAL, HINSTANCE, HWND,
+    LPARAM, LRESULT, NO_ERROR, WPARAM,
 };
 use windows::Win32::Graphics::Gdi::{
-    BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, GetDC, GetDIBits, GetObjectW,
-    HBITMAP, HDC, ReleaseDC,
+    GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
+    DIB_RGB_COLORS, HBITMAP, HDC,
 };
 use windows::Win32::Security::{
-    GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, TOKEN_MANDATORY_LABEL,
-    TOKEN_QUERY, TokenIntegrityLevel,
+    GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, TokenIntegrityLevel,
+    TOKEN_MANDATORY_LABEL, TOKEN_QUERY,
 };
 use windows::Win32::System::DataExchange::{
     CloseClipboard, EmptyClipboard, EnumClipboardFormats, GetClipboardData,
@@ -24,23 +24,23 @@ use windows::Win32::System::DataExchange::{
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Memory::{
-    GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock,
+    GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE,
 };
 use windows::Win32::System::Threading::{
-    GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32,
-    PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+    GetCurrentProcess, OpenProcess, OpenProcessToken, QueryFullProcessImageNameW,
+    PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, EnumChildWindows,
     GetForegroundWindow, GetWindowLongPtrW, GetWindowTextW, GetWindowThreadProcessId,
-    HWND_MESSAGE, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
-    RegisterClassW, SetWindowLongPtrW, TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE,
-    WM_DESTROYCLIPBOARD, WM_RENDERALLFORMATS, WM_RENDERFORMAT, WNDCLASSW,
+    MsgWaitForMultipleObjects, PeekMessageW, RegisterClassW, SetWindowLongPtrW, TranslateMessage,
+    HWND_MESSAGE, MSG, PM_REMOVE, QS_ALLINPUT, WINDOW_EX_STYLE, WINDOW_STYLE, WM_DESTROYCLIPBOARD,
+    WM_RENDERALLFORMATS, WM_RENDERFORMAT, WNDCLASSW,
 };
 
 use super::input::send_paste_chord_windows;
 use super::tx::{
-    FIRST_RENDER_TIMEOUT_MS, MAX_SNAPSHOT_BYTES, MAX_WAIT_MS, PasteError, QUIET_PERIOD_MS,
+    PasteError, FIRST_RENDER_TIMEOUT_MS, MAX_SNAPSHOT_BYTES, MAX_WAIT_MS, QUIET_PERIOD_MS,
 };
 
 const CF_BITMAP: u32 = 2;
@@ -104,7 +104,7 @@ unsafe fn query_process_integrity(proc_handle: HANDLE) -> TokenIntegrity {
         tok,
         TokenIntegrityLevel,
         Some(buf_slice.as_mut_ptr().cast::<c_void>()),
-        (buf_slice.len() * std::mem::size_of::<u64>()) as u32,
+        std::mem::size_of_val(buf_slice) as u32,
         &mut needed,
     )
     .is_err()
@@ -321,15 +321,17 @@ unsafe fn copy_hbitmap_as_dib(handle: HANDLE, remaining_budget: usize) -> Option
         return None;
     }
 
-    let mut bmi = BITMAPINFO::default();
-    bmi.bmiHeader = BITMAPINFOHEADER {
-        biSize: header_len as u32,
-        biWidth: width,
-        biHeight: height,
-        biPlanes: 1,
-        biBitCount: 32,
-        biCompression: BI_RGB.0,
-        biSizeImage: pixel_bytes_len as u32,
+    let mut bmi = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: header_len as u32,
+            biWidth: width,
+            biHeight: height,
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            biSizeImage: pixel_bytes_len as u32,
+            ..Default::default()
+        },
         ..Default::default()
     };
 
@@ -533,7 +535,9 @@ unsafe extern "system" fn clipboard_wndproc(
             WM_DESTROYCLIPBOARD => {
                 if !state.restoring {
                     state.ownership_lost = true;
-                    log::warn!("Windows clipboard ownership lost before restore (WM_DESTROYCLIPBOARD)");
+                    log::warn!(
+                        "Windows clipboard ownership lost before restore (WM_DESTROYCLIPBOARD)"
+                    );
                 }
                 return LRESULT(0);
             }

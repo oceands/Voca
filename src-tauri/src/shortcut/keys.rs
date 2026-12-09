@@ -60,9 +60,8 @@ pub fn parse_shortcut_string(input: &str) -> Result<Hotkey, String> {
                     "Shortcut '{trimmed}' has more than one non-modifier key ('{part}')"
                 ));
             }
-            let parsed_key = Key::from_str(part).map_err(|_| {
-                format!("Unrecognized key '{part}' in shortcut '{trimmed}'")
-            })?;
+            let parsed_key = Key::from_str(part)
+                .map_err(|_| format!("Unrecognized key '{part}' in shortcut '{trimmed}'"))?;
             key = Some(parsed_key);
         }
     }

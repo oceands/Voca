@@ -80,7 +80,9 @@ pub fn detect_foreground_app(app: &AppHandle) -> String {
 pub fn copy_to_clipboard(text: &str) -> Result<(), String> {
     tx::serialize_paste(|| {
         let mut clipboard = Clipboard::new().map_err(|e| e.to_string())?;
-        clipboard.set_text(text.to_string()).map_err(|e| e.to_string())
+        clipboard
+            .set_text(text.to_string())
+            .map_err(|e| e.to_string())
     })
 }
 
@@ -186,7 +188,10 @@ mod tests {
     #[test]
     fn normalizes_executable_stems_to_display_names() {
         assert_eq!(normalize_app_name("Code.exe"), "VS Code");
-        assert_eq!(normalize_app_name("C:\\Windows\\System32\\Notepad.exe"), "Notepad");
+        assert_eq!(
+            normalize_app_name("C:\\Windows\\System32\\Notepad.exe"),
+            "Notepad"
+        );
         assert_eq!(normalize_app_name("chrome.exe"), "Chrome");
         assert_eq!(normalize_app_name("msedge.exe"), "Edge");
         assert_eq!(normalize_app_name("WindowsTerminal.exe"), "Terminal");

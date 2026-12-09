@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Mic, X } from 'lucide-react';
 import type { OverlayPosition, PipelineState, StreamTextPayload } from '../types/voca';
 
 interface DictationPillProps {
@@ -7,6 +7,8 @@ interface DictationPillProps {
   pipelineState: PipelineState;
   audioLevels: number[];
   position: OverlayPosition;
+  shortcut?: string;
+  onStartDictation?: () => void;
   onDismiss: () => void;
   streamText?: StreamTextPayload;
   standalone?: boolean;
@@ -18,26 +20,58 @@ const POSITION_CLASSES: Record<OverlayPosition, string> = {
   'top-center': 'left-1/2 top-6 -translate-x-1/2',
   'bottom-right': 'right-6 bottom-6',
   'bottom-left': 'left-6 bottom-6',
-  'near-cursor': 'left-1/2 bottom-20 -translate-x-1/2',
+  'near-cursor': 'left-1/2 bottom-6 -translate-x-1/2',
   hidden: 'hidden',
 };
+
+function formatShortcutForPill(raw?: string): string {
+  const trimmed = (raw ?? 'Ctrl+Shift+Space').trim();
+  if (!trimmed) return 'Ctrl + Shift + Space';
+  return trimmed.replace(/\s*\+\s*/g, ' + ');
+}
 
 export const DictationPill: React.FC<DictationPillProps> = ({
   visible,
   pipelineState,
   audioLevels,
   position,
+  shortcut,
+  onStartDictation,
   onDismiss,
   streamText,
   standalone = false,
   onContentSizeChange,
 }) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const idleDockRef = useRef<HTMLDivElement | null>(null);
   const textScrollRef = useRef<HTMLDivElement | null>(null);
+  const leaveTimerRef = useRef<number | null>(null);
 
+  const [hovered, setHovered] = useState(false);
+
+  const isIdle = pipelineState === 'idle';
   const committed = streamText?.committed ?? '';
   const tentative = streamText?.tentative ?? '';
   const hasLiveText = Boolean(committed.trim() || tentative.trim());
+  const formattedShortcut = formatShortcutForPill(shortcut);
+
+  useEffect(() => {
+    if (!isIdle) {
+      if (leaveTimerRef.current !== null) {
+        window.clearTimeout(leaveTimerRef.current);
+        leaveTimerRef.current = null;
+      }
+      setHovered(false);
+    }
+  }, [isIdle]);
+
+  useEffect(() => {
+    return () => {
+      if (leaveTimerRef.current !== null) {
+        window.clearTimeout(leaveTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const el = textScrollRef.current;
@@ -47,7 +81,27 @@ export const DictationPill: React.FC<DictationPillProps> = ({
   }, [committed, tentative]);
 
   useEffect(() => {
-    if (!standalone || !onContentSizeChange || !cardRef.current) return;
+    if (!standalone || !onContentSizeChange || !isIdle) return;
+    if (!hovered) {
+      onContentSizeChange(84, 26);
+      return;
+    }
+    const rafId = window.requestAnimationFrame(() => {
+      const node = idleDockRef.current;
+      if (node) {
+        const rect = node.getBoundingClientRect();
+        const w = Math.max(196, Math.min(360, Math.ceil(rect.width) + 24));
+        const h = Math.max(92, Math.ceil(rect.height) + 16);
+        onContentSizeChange(w, h);
+      } else {
+        onContentSizeChange(220, 92);
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [standalone, onContentSizeChange, isIdle, hovered, formattedShortcut]);
+
+  useEffect(() => {
+    if (!standalone || !onContentSizeChange || isIdle || !cardRef.current) return;
     const node = cardRef.current;
     const reportSize = () => {
       const rect = node.getBoundingClientRect();
@@ -62,9 +116,90 @@ export const DictationPill: React.FC<DictationPillProps> = ({
       return () => observer.disconnect();
     }
     return undefined;
-  }, [standalone, onContentSizeChange, hasLiveText]);
+  }, [standalone, onContentSizeChange, isIdle, hasLiveText]);
 
   if (!visible || position === 'hidden') return null;
+
+  const handleMouseEnter = () => {
+    if (leaveTimerRef.current !== null) {
+      window.clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    setHovered(true);
+  };
+
+  const handleMouseLeave = () => {
+    if (leaveTimerRef.current !== null) {
+      window.clearTimeout(leaveTimerRef.current);
+    }
+    leaveTimerRef.current = window.setTimeout(() => {
+      setHovered(false);
+    }, 120);
+  };
+
+  if (isIdle) {
+    const isTopAnchored = position === 'top-center';
+    const idleContainerClass = standalone
+      ? `flex flex-col items-center ${isTopAnchored ? 'justify-start pt-1' : 'justify-end pb-1'} w-full h-full`
+      : `fixed z-50 transition-all duration-150 ${POSITION_CLASSES[position]}`;
+
+    return (
+      <div
+        className={idleContainerClass}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        aria-label="Dictation trigger"
+      >
+        {!hovered ? (
+          <button
+            type="button"
+            onClick={onStartDictation}
+            aria-label={`Start dictation (${formattedShortcut})`}
+            title={`Dictate ${formattedShortcut}`}
+            className="w-11 h-[7px] rounded-full cursor-pointer transition-all duration-150"
+            style={{
+              backgroundColor: 'rgba(116, 120, 130, 0.78)',
+              border: '1px solid rgba(255, 255, 255, 0.22)',
+              boxShadow: '0 1px 4px rgba(0, 0, 0, 0.28)',
+            }}
+          />
+        ) : (
+          <div
+            ref={idleDockRef}
+            className={`flex ${isTopAnchored ? 'flex-col-reverse' : 'flex-col'} items-center gap-2`}
+          >
+            <div
+              className="px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap select-none"
+              style={{
+                backgroundColor: '#0B0C0F',
+                color: '#D0D4DC',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                boxShadow: '0 6px 20px rgba(0, 0, 0, 0.35)',
+              }}
+            >
+              <span>Dictate </span>
+              <strong className="font-semibold text-white">{formattedShortcut}</strong>
+            </div>
+
+            <button
+              type="button"
+              onClick={onStartDictation}
+              aria-label={`Start dictation (${formattedShortcut})`}
+              className="w-[54px] h-[34px] rounded-full flex items-center justify-center cursor-pointer transition-transform duration-150 hover:scale-105 active:scale-95"
+              style={{
+                backgroundColor: '#202227',
+                color: '#FFFFFF',
+                border: '1px solid rgba(255, 255, 255, 0.14)',
+                boxShadow: '0 4px 14px rgba(0, 0, 0, 0.32)',
+              }}
+            >
+              <Mic size={16} strokeWidth={2.2} />
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   const accentColor =
     pipelineState === 'listening'

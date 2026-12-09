@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
+use specta::Type;
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PermissionStatus {
     pub microphone: String,
@@ -79,7 +80,7 @@ pub fn open_accessibility_settings() -> Result<(), String> {
 pub fn request_microphone_permission() -> Result<String, String> {
     #[cfg(target_os = "macos")]
     {
-        use std::sync::{mpsc, Arc, Mutex};
+        use std::sync::{mpsc, Arc, Mutex, PoisonError};
         use std::time::Duration;
 
         use block2::RcBlock;
@@ -102,10 +103,9 @@ pub fn request_microphone_permission() -> Result<String, String> {
                 let (tx, rx) = mpsc::channel::<bool>();
                 let tx_slot = Arc::new(Mutex::new(Some(tx)));
                 let block = RcBlock::new(move |granted: Bool| {
-                    if let Ok(mut guard) = tx_slot.lock() {
-                        if let Some(sender) = guard.take() {
-                            let _ = sender.send(granted.as_bool());
-                        }
+                    let mut guard = tx_slot.lock().unwrap_or_else(PoisonError::into_inner);
+                    if let Some(sender) = guard.take() {
+                        let _ = sender.send(granted.as_bool());
                     }
                 });
                 let media_type = NSString::from_str("soun");

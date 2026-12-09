@@ -1,10 +1,17 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Flame, Gauge, Mic, Timer } from 'lucide-react';
 import { SectionPanel } from '../components/SettingsPrimitives';
-import { useVoca } from '../store/VocaContext';
+import { computeInsights } from '../lib/insights';
+import { useHistoryStore } from '../stores/historyStore';
+import { usePipelineStore } from '../stores/pipelineStore';
+import { useSettingsStore } from '../stores/settingsStore';
 
 export const InsightsView: React.FC = () => {
-  const { insights, startDictation, pipelineState, setActiveNav } = useVoca();
+  const dictations = useHistoryStore((s) => s.dictations);
+  const startDictation = usePipelineStore((s) => s.startDictation);
+  const pipelineState = usePipelineStore((s) => s.pipelineState);
+  const setActiveNav = useSettingsStore((s) => s.setActiveNav);
+  const insights = useMemo(() => computeInsights(dictations), [dictations]);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const maxDayWords = Math.max(
