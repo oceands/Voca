@@ -76,6 +76,12 @@ async startShortcutRecording() : Promise<Result<null, string>> {
 async stopShortcutRecording() : Promise<void> {
     await TAURI_INVOKE("stop_shortcut_recording");
 },
+async setShortcutDictationEnabled(enabled: boolean) : Promise<void> {
+    await TAURI_INVOKE("set_shortcut_dictation_enabled", { enabled });
+},
+async setShortcutKeyMonitor(enabled: boolean) : Promise<void> {
+    await TAURI_INVOKE("set_shortcut_key_monitor", { enabled });
+},
 async openDataDir() : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("open_data_dir") };
@@ -155,6 +161,22 @@ async cancelRecording() : Promise<void> {
 },
 async playTestChime(kind: string, volume: number) : Promise<void> {
     await TAURI_INVOKE("play_test_chime", { kind, volume });
+},
+async startMicMonitor(device: string | null) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("start_mic_monitor", { device }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async stopMicMonitor() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("stop_mic_monitor") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 },
 async getModelCatalog() : Promise<CatalogRoot> {
     return await TAURI_INVOKE("get_model_catalog");
@@ -277,6 +299,7 @@ noticesUpdatedEvent: NoticesUpdatedEvent,
 pipelineErrorEvent: PipelineErrorEvent,
 pipelineStateEvent: PipelineStateEvent,
 settingsChangedEvent: SettingsChangedEvent,
+shortcutKeyMonitorEvent: ShortcutKeyMonitorEvent,
 shortcutRecordedEvent: ShortcutRecordedEvent,
 shortcutRecordingPreviewEvent: ShortcutRecordingPreviewEvent,
 streamTextEvent: StreamTextEvent,
@@ -290,6 +313,7 @@ noticesUpdatedEvent: "notices-updated-event",
 pipelineErrorEvent: "pipeline-error-event",
 pipelineStateEvent: "pipeline-state-event",
 settingsChangedEvent: "settings-changed-event",
+shortcutKeyMonitorEvent: "shortcut-key-monitor-event",
 shortcutRecordedEvent: "shortcut-recorded-event",
 shortcutRecordingPreviewEvent: "shortcut-recording-preview-event",
 streamTextEvent: "stream-text-event",
@@ -305,7 +329,7 @@ themeChangedEvent: "theme-changed-event"
 export type AdvancedSettings = { startHidden: boolean; launchOnStartup: boolean; showTray?: boolean; overlayPosition?: string; unloadModelPolicy?: string; micDevice?: string; pasteMethod?: string; vadThreshold?: number; modelsDirectory?: string; audioFeedbackEnabled?: boolean; audioFeedbackVolume?: number; muteWhileRecording: boolean; llmPolishEnabled: boolean; llmEndpoint: string | null; llmModel: string | null; llmApiKey: string | null; llmPromptPreset?: string; llmCustomPrompt?: string; experimental: ExperimentalSettings }
 export type AppNotice = { code: NoticeCode; level: NoticeLevel; source: NoticeSource; detail?: string | null; createdAt: string }
 export type AppPaths = { dataDir: string; settingsPath: string; dictationsPath: string; modelsDir: string; platform: string; version: string }
-export type AppSettings = { selectedModelId?: string; selectedLanguages?: string[]; general: GeneralSettings; dictionary?: DictionaryEntry[]; modelConfigs: Partial<{ [key in string]: ModelConfig }>; advanced: AdvancedSettings; appearance: AppearanceSettings }
+export type AppSettings = { selectedModelId?: string; selectedLanguages?: string[]; onboardingCompleted: boolean; onboardingStep: number; onboardingVersion?: number; general: GeneralSettings; dictionary?: DictionaryEntry[]; modelConfigs: Partial<{ [key in string]: ModelConfig }>; advanced: AdvancedSettings; appearance: AppearanceSettings }
 export type AppearanceSettings = { theme?: string; appLanguage?: string }
 export type AudioLevelsEvent = number[]
 export type CatalogFile = { name: string; url: string; sha256?: string | null }
@@ -332,6 +356,7 @@ export type PermissionStatus = { microphone: string; accessibility: string }
 export type PipelineErrorEvent = string
 export type PipelineStateEvent = string
 export type SettingsChangedEvent = AppSettings
+export type ShortcutKeyMonitorEvent = { pressedKeys: string[]; matched: boolean }
 export type ShortcutRecordedEvent = string
 export type ShortcutRecordingPreviewEvent = string
 export type StreamTextEvent = { committed: string; tentative: string }

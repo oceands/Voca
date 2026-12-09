@@ -15,6 +15,7 @@ import { GeneralView } from './views/GeneralView';
 import { HomeView } from './views/HomeView';
 import { InsightsView } from './views/InsightsView';
 import { ModelsView } from './views/ModelsView';
+import { OnboardingView } from './views/onboarding/OnboardingView';
 
 const WebPreviewPill: React.FC = () => {
   const pipelineState = usePipelineStore((s) => s.pipelineState);
@@ -48,7 +49,13 @@ export const App: React.FC = () => {
   useAppBootstrap();
 
   const activeNav = useSettingsStore((s) => s.activeNav);
+  const settingsHydrated = useSettingsStore((s) => s.settingsHydrated);
+  const onboardingCompleted = useSettingsStore((s) => s.settings.onboardingCompleted);
+  const onboardingStep = useSettingsStore((s) => s.settings.onboardingStep);
   const toastMessage = useSettingsStore((s) => s.toastMessage);
+
+  const showOnboarding = settingsHydrated && !onboardingCompleted;
+  const allowPreviewPill = !showOnboarding || onboardingStep >= 4;
 
   const renderActiveView = () => {
     switch (activeNav) {
@@ -76,19 +83,23 @@ export const App: React.FC = () => {
     >
       <TitleBar />
 
-      <div className="flex-1 flex min-h-0 overflow-hidden">
-        <LeftNav />
+      {showOnboarding ? (
+        <OnboardingView />
+      ) : (
+        <div className="flex-1 flex min-h-0 overflow-hidden">
+          <LeftNav />
 
-        <main className="flex-1 h-full overflow-y-auto px-8 py-7">
-          <div className="max-w-4xl mx-auto pb-16">
-            <PermissionBanner />
-            <NoticeBanner />
-            {renderActiveView()}
-          </div>
-        </main>
-      </div>
+          <main className="flex-1 h-full overflow-y-auto px-8 py-7">
+            <div className="max-w-4xl mx-auto pb-16">
+              <PermissionBanner />
+              <NoticeBanner />
+              {renderActiveView()}
+            </div>
+          </main>
+        </div>
+      )}
 
-      {!isTauriRuntime() && <WebPreviewPill />}
+      {!isTauriRuntime() && allowPreviewPill && <WebPreviewPill />}
 
       {toastMessage && (
         <div

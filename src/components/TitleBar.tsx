@@ -6,9 +6,13 @@ import { useSettingsStore } from '../stores/settingsStore';
 
 export const TitleBar: React.FC = () => {
   const sidebarCollapsed = useSettingsStore((s) => s.sidebarCollapsed);
+  const settingsHydrated = useSettingsStore((s) => s.settingsHydrated);
+  const onboardingCompleted = useSettingsStore((s) => s.settings.onboardingCompleted);
   const toggleSidebar = useSettingsStore((s) => s.toggleSidebar);
   const theme = useSettingsStore((s) => s.settings.appearance.theme);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
+
+  const showSidebarToggle = !settingsHydrated || onboardingCompleted;
 
   const [isMaximized, setIsMaximized] = useState(false);
   const [closeHovered, setCloseHovered] = useState(false);
@@ -76,16 +80,18 @@ export const TitleBar: React.FC = () => {
       }}
     >
       <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer transition-colors hover:bg-[var(--voca-surface-subtle)]"
-          style={{ color: 'var(--voca-text-muted)' }}
-        >
-          <PanelLeft size={15} />
-        </button>
+        {showSidebarToggle && (
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer transition-colors hover:bg-[var(--voca-surface-subtle)]"
+            style={{ color: 'var(--voca-text-muted)' }}
+          >
+            <PanelLeft size={15} />
+          </button>
+        )}
       </div>
 
       <div

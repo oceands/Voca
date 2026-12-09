@@ -6,6 +6,7 @@ import {
   type DictationEntry as BindingsDictationEntry,
   type DownloadProgressEvent,
   type Result,
+  type ShortcutKeyMonitorEvent,
 } from '../bindings';
 import { FALLBACK_CATALOG_ROOT } from '../data/modelsCatalog';
 import type {
@@ -314,6 +315,30 @@ export const bridge = {
     }
   },
 
+  async startMicMonitor(device?: string | null): Promise<void> {
+    if (isTauriRuntime()) {
+      unwrap(await commands.startMicMonitor(device ?? null));
+    }
+  },
+
+  async stopMicMonitor(): Promise<void> {
+    if (isTauriRuntime()) {
+      unwrap(await commands.stopMicMonitor());
+    }
+  },
+
+  async setShortcutDictationEnabled(enabled: boolean): Promise<void> {
+    if (isTauriRuntime()) {
+      await commands.setShortcutDictationEnabled(enabled);
+    }
+  },
+
+  async setShortcutKeyMonitor(enabled: boolean): Promise<void> {
+    if (isTauriRuntime()) {
+      await commands.setShortcutKeyMonitor(enabled);
+    }
+  },
+
   async playDictationAudio(audioFile: string, volume?: number): Promise<void> {
     if (isTauriRuntime()) {
       unwrap(await commands.playDictationAudio(audioFile, volume ?? null));
@@ -489,5 +514,10 @@ export const bridge = {
   onShortcutRecorded(handler: (combo: string) => void): Promise<UnlistenFn> {
     if (!isTauriRuntime()) return Promise.resolve(() => undefined);
     return events.shortcutRecordedEvent.listen((ev) => handler(ev.payload));
+  },
+
+  onShortcutKeyMonitor(handler: (payload: ShortcutKeyMonitorEvent) => void): Promise<UnlistenFn> {
+    if (!isTauriRuntime()) return Promise.resolve(() => undefined);
+    return events.shortcutKeyMonitorEvent.listen((ev) => handler(ev.payload));
   },
 };

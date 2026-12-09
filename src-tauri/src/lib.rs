@@ -161,6 +161,9 @@ pub fn run() {
                     app.handle().clone(),
                     initial_settings.general.transcribe_shortcut.clone(),
                 );
+                if !initial_settings.onboarding_completed && initial_settings.onboarding_step < 4 {
+                    shortcut_mgr.set_dictation_enabled(false);
+                }
             } else {
                 log::warn!("Accessibility permission pending; deferring global shortcut startup");
             }
@@ -187,7 +190,9 @@ pub fn run() {
             }
             if let Some(pill_win) = app.get_webview_window("pill") {
                 overlay::init_pill_window(&pill_win);
-                if initial_settings.advanced.overlay_position != "hidden" {
+                let pill_allowed_on_start =
+                    initial_settings.onboarding_completed || initial_settings.onboarding_step >= 4;
+                if pill_allowed_on_start && initial_settings.advanced.overlay_position != "hidden" {
                     overlay::show_idle_dock(
                         app.handle(),
                         &initial_settings.advanced.overlay_position,

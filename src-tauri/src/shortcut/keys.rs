@@ -1,4 +1,4 @@
-use handy_keys::{Hotkey, Key, Modifiers};
+use handy_keys::{Hotkey, Key, KeyEvent, Modifiers};
 use std::str::FromStr;
 
 fn parse_modifier_token(token: &str) -> Option<Modifiers> {
@@ -69,9 +69,8 @@ pub fn parse_shortcut_string(input: &str) -> Result<Hotkey, String> {
     Hotkey::new(modifiers, key).map_err(|e| format!("Invalid shortcut '{trimmed}': {e}"))
 }
 
-pub fn format_hotkey(hotkey: &Hotkey) -> String {
+fn format_modifier_tokens(mods: Modifiers) -> Vec<String> {
     let mut parts: Vec<String> = Vec::new();
-    let mods = hotkey.modifiers;
 
     if mods.contains(Modifiers::CTRL) {
         parts.push("Ctrl".to_string());
@@ -114,18 +113,35 @@ pub fn format_hotkey(hotkey: &Hotkey) -> String {
         parts.push("Fn".to_string());
     }
 
-    if let Some(key) = hotkey.key {
-        let key_str = match key {
-            Key::LeftArrow => "Left".to_string(),
-            Key::RightArrow => "Right".to_string(),
-            Key::UpArrow => "Up".to_string(),
-            Key::DownArrow => "Down".to_string(),
-            other => other.to_string(),
-        };
-        parts.push(key_str);
-    }
+    parts
+}
 
+fn format_key_token(key: Key) -> String {
+    match key {
+        Key::LeftArrow => "Left".to_string(),
+        Key::RightArrow => "Right".to_string(),
+        Key::UpArrow => "Up".to_string(),
+        Key::DownArrow => "Down".to_string(),
+        other => other.to_string(),
+    }
+}
+
+pub fn format_hotkey(hotkey: &Hotkey) -> String {
+    let mut parts = format_modifier_tokens(hotkey.modifiers);
+    if let Some(key) = hotkey.key {
+        parts.push(format_key_token(key));
+    }
     parts.join("+")
+}
+
+pub fn format_key_event_tokens(event: &KeyEvent) -> Vec<String> {
+    let mut parts = format_modifier_tokens(event.modifiers);
+    if event.is_key_down {
+        if let Some(key) = event.key {
+            parts.push(format_key_token(key));
+        }
+    }
+    parts
 }
 
 #[cfg(test)]

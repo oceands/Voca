@@ -244,3 +244,134 @@ export function createDomShortcutSession(isMac: boolean): DomShortcutSession {
     },
   };
 }
+
+export function isShortcutTokenHeld(
+  expectedToken: string,
+  heldTokens: readonly string[]
+): boolean {
+  const norm = expectedToken.trim().toLowerCase();
+  if (!norm) return false;
+  const held = new Set(heldTokens.map((t) => t.trim().toLowerCase()));
+  if (held.has(norm)) return true;
+
+  if (norm === 'ctrl' || norm === 'control') {
+    return held.has('ctrl') || held.has('left ctrl') || held.has('right ctrl');
+  }
+  if (norm === 'shift') {
+    return held.has('shift') || held.has('left shift') || held.has('right shift');
+  }
+  if (norm === 'alt' || norm === 'option' || norm === 'opt') {
+    return (
+      held.has('alt') ||
+      held.has('left alt') ||
+      held.has('right alt') ||
+      held.has('option') ||
+      held.has('left option') ||
+      held.has('right option')
+    );
+  }
+  if (norm === 'cmd' || norm === 'super' || norm === 'win' || norm === 'meta') {
+    return held.has('cmd') || held.has('left cmd') || held.has('right cmd');
+  }
+  return false;
+}
+
+export function matchesShortcutCombo(
+  shortcut: string,
+  heldTokens: readonly string[]
+): boolean {
+  const tokens = shortcut
+    .split('+')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (tokens.length === 0) return false;
+  return tokens.every((token) => isShortcutTokenHeld(token, heldTokens));
+}
+
+export interface DomKeyMonitor {
+  handleKeyDown: (e: KeyboardEvent) => string[];
+  handleKeyUp: (e: KeyboardEvent) => string[];
+  reset: () => string[];
+}
+
+export function createDomKeyMonitor(isMac: boolean): DomKeyMonitor {
+  const heldMods = new Set<DomModifierCode>();
+  const heldKeys = new Set<string>();
+  let lastCtrlLeftDownAt = 0;
+
+  const pruneReleasedModifiers = (e: KeyboardEvent) => {
+    if (!e.ctrlKey) {
+      heldMods.delete('ControlLeft');
+      heldMods.delete('ControlRight');
+    }
+    if (!e.altKey) {
+      heldMods.delete('AltLeft');
+      heldMods.delete('AltRight');
+    }
+    if (!e.shiftKey) {
+      heldMods.delete('ShiftLeft');
+      heldMods.delete('ShiftRight');
+    }
+    if (!e.metaKey) {
+      heldMods.delete('MetaLeft');
+      heldMods.delete('MetaRight');
+    }
+  };
+
+  const snapshot = (): string[] => {
+    const combo = formatDomCombo(heldMods, null, isMac);
+    const tokens = combo ? combo.split('+').filter(Boolean) : [];
+    for (const k of heldKeys) {
+      tokens.push(k);
+    }
+    return tokens;
+  };
+
+  return {
+    handleKeyDown(e: KeyboardEvent): string[] {
+      const mod = mapDomModifier(e.code);
+      if (mod !== null) {
+        if (mod === 'ControlLeft') {
+          lastCtrlLeftDownAt = performance.now();
+        }
+        heldMods.add(mod);
+        if (
+          mod === 'AltRight' &&
+          (e.key === 'AltGraph' ||
+            e.getModifierState?.('AltGraph') ||
+            (heldMods.has('ControlLeft') && performance.now() - lastCtrlLeftDownAt <= 30))
+        ) {
+          heldMods.delete('ControlLeft');
+        }
+      } else {
+        pruneReleasedModifiers(e);
+        const key = mapDomKey(e.code);
+        if (key !== null) {
+          heldKeys.add(key);
+        }
+      }
+      return snapshot();
+    },
+
+    handleKeyUp(e: KeyboardEvent): string[] {
+      const mod = mapDomModifier(e.code);
+      if (mod !== null) {
+        heldMods.delete(mod);
+        pruneReleasedModifiers(e);
+      } else {
+        pruneReleasedModifiers(e);
+        const key = mapDomKey(e.code);
+        if (key !== null) {
+          heldKeys.delete(key);
+        }
+      }
+      return snapshot();
+    },
+
+    reset(): string[] {
+      heldMods.clear();
+      heldKeys.clear();
+      return [];
+    },
+  };
+}

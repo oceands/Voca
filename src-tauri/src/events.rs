@@ -65,3 +65,11 @@ pub struct ShortcutRecordingPreviewEvent(pub String);
 #[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
 #[tauri_specta(event_name = "voca://shortcut-recorded")]
 pub struct ShortcutRecordedEvent(pub String);
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+#[serde(rename_all = "camelCase")]
+#[tauri_specta(event_name = "voca://shortcut-key-monitor")]
+pub struct ShortcutKeyMonitorEvent {
+    pub pressed_keys: Vec<String>,
+    pub matched: bool,
+}

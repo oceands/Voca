@@ -6,6 +6,7 @@ import {
   Monitor,
   Moon,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
   Sun,
   Trash2,
@@ -31,6 +32,7 @@ const THEME_OPTIONS: {
 export const AboutView: React.FC = () => {
   const settings = useSettingsStore((s) => s.settings);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
+  const resetOnboarding = useSettingsStore((s) => s.resetOnboarding);
   const appPaths = useSettingsStore((s) => s.appPaths);
   const showToast = useSettingsStore((s) => s.showToast);
   const dictations = useHistoryStore((s) => s.dictations);
@@ -123,17 +125,33 @@ export const AboutView: React.FC = () => {
           </div>
         </div>
 
-        <span
-          className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full"
-          style={{
-            backgroundColor: 'var(--voca-surface-subtle)',
-            color: 'var(--voca-text-muted)',
-            border: '1px solid var(--voca-border)',
-          }}
-        >
-          <ShieldCheck size={14} style={{ color: 'var(--voca-teal-text)' }} />
-          <span>100% Local-First</span>
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={resetOnboarding}
+            className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full cursor-pointer transition-colors hover:bg-[var(--voca-surface-subtle)]"
+            style={{
+              backgroundColor: 'var(--voca-surface-subtle)',
+              color: 'var(--voca-text)',
+              border: '1px solid var(--voca-border-strong)',
+            }}
+          >
+            <RotateCcw size={13} style={{ color: 'var(--voca-teal-text)' }} />
+            <span>Run Setup Again</span>
+          </button>
+
+          <span
+            className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full"
+            style={{
+              backgroundColor: 'var(--voca-surface-subtle)',
+              color: 'var(--voca-text-muted)',
+              border: '1px solid var(--voca-border)',
+            }}
+          >
+            <ShieldCheck size={14} style={{ color: 'var(--voca-teal-text)' }} />
+            <span>100% Local-First</span>
+          </span>
+        </div>
       </div>
 
       {/* Software Updates */}

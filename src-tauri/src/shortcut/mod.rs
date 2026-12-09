@@ -9,16 +9,20 @@ use handy_keys::{Hotkey, KeyEvent, KeyboardListener};
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
-use crate::events::{ShortcutRecordedEvent, ShortcutRecordingPreviewEvent};
+use crate::events::{
+    ShortcutKeyMonitorEvent, ShortcutRecordedEvent, ShortcutRecordingPreviewEvent,
+};
 use crate::notices::{AppNotice, NoticeCenter, NoticeCode, NoticeLevel, NoticeSource};
 use crate::pipeline::DictationCoordinator;
-use keys::{format_hotkey, parse_shortcut_string};
+use keys::{format_hotkey, format_key_event_tokens, parse_shortcut_string};
 
 enum ShortcutCmd {
     SetTranscribe(String),
     SetCancelActive(Option<String>),
     StartRecording,
     StopRecording,
+    SetDictationEnabled(bool),
+    SetKeyMonitor(bool),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,9 +32,13 @@ enum ShortcutOutput {
     CancelPressed,
     RecordingPreview(String),
     RecordingCommitted(String),
+    KeyMonitorUpdate {
+        pressed_keys: Vec<String>,
+        matched: bool,
+    },
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 struct ShortcutStateMachine {
     transcribe_hotkey: Option<Hotkey>,
     cancel_hotkey: Option<Hotkey>,
@@ -39,13 +47,31 @@ struct ShortcutStateMachine {
     recording_saw_first_event: bool,
     keyed: Option<Hotkey>,
     modifier_only: Option<Hotkey>,
+    dictation_enabled: bool,
+    key_monitor: bool,
+}
+
+impl Default for ShortcutStateMachine {
+    fn default() -> Self {
+        Self {
+            transcribe_hotkey: None,
+            cancel_hotkey: None,
+            transcribe_pressed: false,
+            recording: false,
+            recording_saw_first_event: false,
+            keyed: None,
+            modifier_only: None,
+            dictation_enabled: true,
+            key_monitor: false,
+        }
+    }
 }
 
 impl ShortcutStateMachine {
     fn sync_blocking_set(&self, blocking: &Arc<Mutex<HashSet<Hotkey>>>) {
         let mut guard = blocking.lock().unwrap_or_else(PoisonError::into_inner);
         guard.clear();
-        if !self.recording {
+        if !self.recording && (self.dictation_enabled || self.key_monitor) {
             if let Some(hk) = self.transcribe_hotkey {
                 guard.insert(hk);
             }
@@ -116,6 +142,29 @@ impl ShortcutStateMachine {
                     out.push(ShortcutOutput::RecordingCommitted(format_hotkey(&hk)));
                 }
             }
+            return out;
+        }
+
+        if self.key_monitor {
+            let pressed_keys = format_key_event_tokens(event);
+            let matched = self
+                .transcribe_hotkey
+                .map(|hk| {
+                    hk.modifiers.matches(event.modifiers)
+                        && match hk.key {
+                            None => true,
+                            Some(k) => event.is_key_down && event.key == Some(k),
+                        }
+                })
+                .unwrap_or(false);
+            out.push(ShortcutOutput::KeyMonitorUpdate {
+                pressed_keys,
+                matched,
+            });
+        }
+
+        if !self.dictation_enabled {
+            self.transcribe_pressed = false;
             return out;
         }
 
@@ -213,6 +262,20 @@ impl ShortcutManager {
             let _ = tx.send(ShortcutCmd::StopRecording);
         }
     }
+
+    pub fn set_dictation_enabled(&self, enabled: bool) {
+        let guard = self.cmd_tx.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(tx) = guard.as_ref() {
+            let _ = tx.send(ShortcutCmd::SetDictationEnabled(enabled));
+        }
+    }
+
+    pub fn set_key_monitor(&self, enabled: bool) {
+        let guard = self.cmd_tx.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(tx) = guard.as_ref() {
+            let _ = tx.send(ShortcutCmd::SetKeyMonitor(enabled));
+        }
+    }
 }
 
 fn parse_and_notify_transcribe(app: &AppHandle, shortcut_str: &str) -> Option<Hotkey> {
@@ -303,6 +366,19 @@ fn run_hotkey_loop(app: AppHandle, rx: mpsc::Receiver<ShortcutCmd>, initial_tran
                     machine.stop_recording();
                     machine.sync_blocking_set(&blocking_hotkeys);
                 }
+                ShortcutCmd::SetDictationEnabled(enabled) => {
+                    log::info!("Shortcut dictation_enabled={enabled}");
+                    machine.dictation_enabled = enabled;
+                    if !enabled {
+                        machine.transcribe_pressed = false;
+                    }
+                    machine.sync_blocking_set(&blocking_hotkeys);
+                }
+                ShortcutCmd::SetKeyMonitor(enabled) => {
+                    log::info!("Shortcut key_monitor={enabled}");
+                    machine.key_monitor = enabled;
+                    machine.sync_blocking_set(&blocking_hotkeys);
+                }
             }
         }
 
@@ -320,6 +396,16 @@ fn run_hotkey_loop(app: AppHandle, rx: mpsc::Receiver<ShortcutCmd>, initial_tran
                         ShortcutOutput::RecordingCommitted(combo) => {
                             log::info!("Shortcut recorded: '{combo}'");
                             let _ = ShortcutRecordedEvent(combo).emit(&app);
+                        }
+                        ShortcutOutput::KeyMonitorUpdate {
+                            pressed_keys,
+                            matched,
+                        } => {
+                            let _ = ShortcutKeyMonitorEvent {
+                                pressed_keys,
+                                matched,
+                            }
+                            .emit(&app);
                         }
                     }
                 }
@@ -494,6 +580,53 @@ mod tests {
                 false
             )),
             vec![ShortcutOutput::TranscribeReleased]
+        );
+    }
+
+    #[test]
+    fn key_monitor_and_dictation_gate_work_cleanly() {
+        let mut machine = ShortcutStateMachine::default();
+        machine.transcribe_hotkey = Some(parse_shortcut_string("Ctrl+Shift+Space").unwrap());
+        machine.dictation_enabled = false;
+        machine.key_monitor = true;
+
+        // Suppression while dictation_enabled = false, live key monitor output active
+        let partial = machine.handle_key_event(&key_event(Modifiers::CTRL_LEFT, None, true));
+        assert_eq!(
+            partial,
+            vec![ShortcutOutput::KeyMonitorUpdate {
+                pressed_keys: vec!["Left Ctrl".to_string()],
+                matched: false,
+            }]
+        );
+
+        let full = machine.handle_key_event(&key_event(
+            Modifiers::CTRL_LEFT | Modifiers::SHIFT_LEFT,
+            Some(Key::Space),
+            true,
+        ));
+        assert_eq!(
+            full,
+            vec![ShortcutOutput::KeyMonitorUpdate {
+                pressed_keys: vec![
+                    "Left Ctrl".to_string(),
+                    "Left Shift".to_string(),
+                    "Space".to_string(),
+                ],
+                matched: true,
+            }]
+        );
+
+        // Once dictation is re-enabled and key monitor is off, triggers normal dictation again
+        machine.key_monitor = false;
+        machine.dictation_enabled = true;
+        assert_eq!(
+            machine.handle_key_event(&key_event(
+                Modifiers::CTRL_LEFT | Modifiers::SHIFT_LEFT,
+                Some(Key::Space),
+                true,
+            )),
+            vec![ShortcutOutput::TranscribePressed]
         );
     }
 }

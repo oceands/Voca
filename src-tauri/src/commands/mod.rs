@@ -14,7 +14,8 @@ use tauri_specta::Event;
 use crate::events::{
     AudioLevelsEvent, DictationCompletedEvent, DownloadProgressEvent, ModelUnloadedEvent,
     NoticesUpdatedEvent, PipelineErrorEvent, PipelineStateEvent, SettingsChangedEvent,
-    ShortcutRecordedEvent, ShortcutRecordingPreviewEvent, StreamTextEvent, ThemeChangedEvent,
+    ShortcutKeyMonitorEvent, ShortcutRecordedEvent, ShortcutRecordingPreviewEvent, StreamTextEvent,
+    ThemeChangedEvent,
 };
 use crate::notices::{AppNotice, NoticeCenter, NoticeCode, NoticeSource};
 use crate::platform::{
@@ -185,6 +186,18 @@ pub fn start_shortcut_recording(
 #[specta::specta]
 pub fn stop_shortcut_recording(shortcuts: State<'_, Arc<ShortcutManager>>) {
     shortcuts.stop_recording_shortcut();
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn set_shortcut_dictation_enabled(shortcuts: State<'_, Arc<ShortcutManager>>, enabled: bool) {
+    shortcuts.set_dictation_enabled(enabled);
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn set_shortcut_key_monitor(shortcuts: State<'_, Arc<ShortcutManager>>, enabled: bool) {
+    shortcuts.set_key_monitor(enabled);
 }
 
 #[tauri::command]
@@ -381,6 +394,8 @@ pub(crate) fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             resize_pill_window,
             start_shortcut_recording,
             stop_shortcut_recording,
+            set_shortcut_dictation_enabled,
+            set_shortcut_key_monitor,
             open_data_dir,
             open_models_dir,
             open_log_dir,
@@ -396,6 +411,8 @@ pub(crate) fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             audio::stop_and_transcribe,
             audio::cancel_recording,
             audio::play_test_chime,
+            audio::start_mic_monitor,
+            audio::stop_mic_monitor,
             models::get_model_catalog,
             models::probe_compute_devices,
             models::list_installed_models,
@@ -424,6 +441,7 @@ pub(crate) fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             ModelUnloadedEvent,
             ShortcutRecordingPreviewEvent,
             ShortcutRecordedEvent,
+            ShortcutKeyMonitorEvent,
         ])
 }
 

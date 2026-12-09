@@ -129,6 +129,24 @@ impl AudioManager {
         self.capture.release_if_idle();
     }
 
+    pub fn start_mic_monitor(
+        &self,
+        app: AppHandle,
+        preferred_device: Option<String>,
+    ) -> Result<(), String> {
+        self.stop_mic_monitor();
+        self.capture.set_chime_gate(false);
+        self.capture
+            .start(app, preferred_device, CaptureMode::OnDemand, None)
+    }
+
+    pub fn stop_mic_monitor(&self) {
+        if self.capture.is_recording() {
+            let _ = self.capture.stop(true);
+        }
+        self.capture.set_chime_gate(false);
+    }
+
     pub fn filter_speech(
         &self,
         samples_16k: &[f32],

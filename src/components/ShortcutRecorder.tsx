@@ -125,6 +125,7 @@ export const ShortcutRecorder: React.FC<ShortcutRecorderProps> = ({
         role="button"
         tabIndex={-1}
         data-shortcut-recorder="true"
+        data-shortcut-recorder-active={recording ? 'true' : undefined}
         onClick={toggleRecording}
         className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg font-mono-code text-xs font-medium cursor-pointer select-none transition-colors"
         style={{

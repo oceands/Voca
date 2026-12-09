@@ -48,6 +48,19 @@ pub fn salvage_settings(raw: &serde_json::Value) -> AppSettings {
             }
         }
     }
+    if let Some(val) = obj.get("onboardingCompleted").and_then(|v| v.as_bool()) {
+        settings.onboarding_completed = val;
+    }
+    if let Some(val) = obj.get("onboardingStep") {
+        if let Ok(step) = serde_json::from_value::<u8>(val.clone()) {
+            settings.onboarding_step = step;
+        }
+    }
+    if let Some(val) = obj.get("onboardingVersion") {
+        if let Ok(ver) = serde_json::from_value::<u32>(val.clone()) {
+            settings.onboarding_version = ver;
+        }
+    }
     if let Some(val) = obj.get("general") {
         settings.general = salvage_struct(val, settings.general);
     }

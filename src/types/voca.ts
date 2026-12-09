@@ -158,6 +158,9 @@ export interface ModelConfig {
 export interface AppSettings {
   selectedModelId: string;
   selectedLanguages: LanguageCode[];
+  onboardingCompleted: boolean;
+  onboardingStep: number;
+  onboardingVersion: number;
   general: {
     transcribeShortcut: string;
     shortcutBehavior: ShortcutBehavior;

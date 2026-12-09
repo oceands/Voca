@@ -111,6 +111,10 @@ fn default_app_language() -> String {
     "English".to_string()
 }
 
+fn default_onboarding_version() -> u32 {
+    1
+}
+
 fn default_llm_prompt_preset() -> String {
     "clean".to_string()
 }
@@ -365,6 +369,10 @@ pub struct AppSettings {
     pub selected_model_id: String,
     #[serde(default = "default_selected_languages")]
     pub selected_languages: Vec<String>,
+    pub onboarding_completed: bool,
+    pub onboarding_step: u8,
+    #[serde(default = "default_onboarding_version")]
+    pub onboarding_version: u32,
     pub general: GeneralSettings,
     #[serde(default)]
     pub dictionary: Vec<DictionaryEntry>,
@@ -378,6 +386,9 @@ impl Default for AppSettings {
         Self {
             selected_model_id: default_selected_model_id(),
             selected_languages: default_selected_languages(),
+            onboarding_completed: false,
+            onboarding_step: 0,
+            onboarding_version: default_onboarding_version(),
             general: GeneralSettings::default(),
             dictionary: Vec::new(),
             model_configs: HashMap::new(),
@@ -392,18 +403,29 @@ impl AppSettings {
         let Ok(raw) = fs::read_to_string(path) else {
             return (None, false);
         };
+        let raw_val_opt = serde_json::from_str::<serde_json::Value>(&raw).ok();
+        let has_onboarding_flag = raw_val_opt
+            .as_ref()
+            .and_then(|v| v.as_object())
+            .map(|obj| obj.contains_key("onboardingCompleted"))
+            .unwrap_or(false);
+
         let mut salvaged = false;
         let mut settings = match serde_json::from_str::<AppSettings>(&raw) {
             Ok(parsed) => parsed,
             Err(err) => {
                 log::warn!("Settings JSON full parse failed ({err}); salvaging valid fields");
                 salvaged = true;
-                match serde_json::from_str::<serde_json::Value>(&raw) {
-                    Ok(raw_val) => migrations::salvage_settings(&raw_val),
-                    Err(_) => AppSettings::default(),
+                match raw_val_opt {
+                    Some(ref raw_val) => migrations::salvage_settings(raw_val),
+                    None => AppSettings::default(),
                 }
             }
         };
+        if !has_onboarding_flag {
+            // Existing installs predating onboarding should open straight into the app.
+            settings.onboarding_completed = true;
+        }
         migrations::migrate_legacy_custom_words(&mut settings);
         (Some(settings), salvaged)
     }
@@ -711,6 +733,35 @@ mod tests {
             .unwrap();
         assert_eq!(prev.selected_model_id, "whisper-small");
         assert_eq!(next.selected_model_id, "cohere-transcribe-arabic-07-2026");
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn onboarding_defaults_and_legacy_migration() {
+        let fresh = AppSettings::default();
+        assert!(!fresh.onboarding_completed);
+        assert_eq!(fresh.onboarding_step, 0);
+        assert_eq!(fresh.onboarding_version, 1);
+
+        let dir =
+            std::env::temp_dir().join(format!("voca-onb-migrate-test-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&dir).unwrap();
+        let legacy_path = dir.join("legacy.json");
+        fs::write(&legacy_path, r#"{"selectedModelId":"whisper-small"}"#).unwrap();
+        let legacy = AppSettings::load_from_path(&legacy_path).unwrap();
+        assert!(legacy.onboarding_completed);
+
+        let in_progress_path = dir.join("progress.json");
+        fs::write(
+            &in_progress_path,
+            r#"{"onboardingCompleted":false,"onboardingStep":3,"onboardingVersion":1}"#,
+        )
+        .unwrap();
+        let in_progress = AppSettings::load_from_path(&in_progress_path).unwrap();
+        assert!(!in_progress.onboarding_completed);
+        assert_eq!(in_progress.onboarding_step, 3);
+        assert_eq!(in_progress.onboarding_version, 1);
 
         let _ = fs::remove_dir_all(&dir);
     }

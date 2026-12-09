@@ -16,6 +16,9 @@ import { useModelStore } from './modelStore';
 const DEFAULT_SETTINGS: AppSettings = {
   selectedModelId: 'whisper-small',
   selectedLanguages: ['en', 'hi'],
+  onboardingCompleted: false,
+  onboardingStep: 0,
+  onboardingVersion: 1,
   general: {
     transcribeShortcut: 'Ctrl+Shift+Space',
     shortcutBehavior: 'smart',
@@ -107,9 +110,17 @@ function normalizeLoadedSettings(
     hydratedLegacyWords = [];
   }
 
+  const legacyCompleted =
+    typeof savedSettings.onboardingCompleted === 'boolean'
+      ? savedSettings.onboardingCompleted
+      : true;
+
   return {
     ...prev,
     ...savedSettings,
+    onboardingCompleted: legacyCompleted,
+    onboardingStep: savedSettings.onboardingStep ?? prev.onboardingStep,
+    onboardingVersion: savedSettings.onboardingVersion ?? prev.onboardingVersion,
     selectedLanguages: normalizedLangs.length > 0 ? normalizedLangs : prev.selectedLanguages,
     general: {
       ...prev.general,
@@ -135,6 +146,7 @@ function normalizeLoadedSettings(
 interface SettingsStoreState {
   activeNav: NavSection;
   sidebarCollapsed: boolean;
+  settingsHydrated: boolean;
   settings: AppSettings;
   appPaths: AppPaths | null;
   toastMessage: string | null;
@@ -144,6 +156,9 @@ interface SettingsStoreState {
   hydrateSettings: () => Promise<void>;
   applyExternalSettings: (next: AppSettings) => void;
   updateSettings: (updater: (prev: AppSettings) => AppSettings) => void;
+  completeOnboarding: () => void;
+  resetOnboarding: () => void;
+  setOnboardingStep: (step: number) => void;
   updateDictionary: (entries: DictionaryEntry[]) => void;
   updateActiveModelConfig: (patch: Partial<ModelConfig>) => void;
   selectModel: (modelId: string) => void;
@@ -154,6 +169,7 @@ interface SettingsStoreState {
 export const useSettingsStore = create<SettingsStoreState>((set, get) => ({
   activeNav: 'home',
   sidebarCollapsed: false,
+  settingsHydrated: false,
   settings: DEFAULT_SETTINGS,
   appPaths: null,
   toastMessage: null,
@@ -168,19 +184,23 @@ export const useSettingsStore = create<SettingsStoreState>((set, get) => ({
   },
 
   hydrateSettings: async () => {
-    const [paths, savedSettings] = await Promise.all([
-      bridge.getAppPaths(),
-      bridge.loadSettings(),
-    ]);
-    set((state) => {
-      const nextSettings = savedSettings
-        ? normalizeLoadedSettings(state.settings, savedSettings, paths.modelsDir)
-        : {
-            ...state.settings,
-            advanced: { ...state.settings.advanced, modelsDirectory: paths.modelsDir },
-          };
-      return { appPaths: paths, settings: nextSettings };
-    });
+    try {
+      const [paths, savedSettings] = await Promise.all([
+        bridge.getAppPaths(),
+        bridge.loadSettings(),
+      ]);
+      set((state) => {
+        const nextSettings = savedSettings
+          ? normalizeLoadedSettings(state.settings, savedSettings, paths.modelsDir)
+          : {
+              ...state.settings,
+              advanced: { ...state.settings.advanced, modelsDirectory: paths.modelsDir },
+            };
+        return { appPaths: paths, settings: nextSettings, settingsHydrated: true };
+      });
+    } catch {
+      set({ settingsHydrated: true });
+    }
   },
 
   applyExternalSettings: (next) => {
@@ -196,6 +216,31 @@ export const useSettingsStore = create<SettingsStoreState>((set, get) => ({
     const next = updater(get().settings);
     set({ settings: next });
     bridge.saveSettings(next).catch(() => undefined);
+  },
+
+  completeOnboarding: () => {
+    get().updateSettings((prev) => ({
+      ...prev,
+      onboardingCompleted: true,
+      onboardingStep: 0,
+    }));
+  },
+
+  resetOnboarding: () => {
+    get().updateSettings((prev) => ({
+      ...prev,
+      onboardingCompleted: false,
+      onboardingStep: 0,
+    }));
+  },
+
+  setOnboardingStep: (step) => {
+    const clamped = Math.max(0, Math.min(5, Math.floor(step)));
+    if (get().settings.onboardingStep === clamped) return;
+    get().updateSettings((prev) => ({
+      ...prev,
+      onboardingStep: clamped,
+    }));
   },
 
   updateDictionary: (entries) => {
