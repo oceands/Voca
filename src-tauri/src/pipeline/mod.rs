@@ -773,20 +773,25 @@ pub fn normalize_detected_lang_code(raw: &str) -> Option<String> {
     if trimmed.is_empty() {
         return None;
     }
-    let lower = trimmed.to_ascii_lowercase();
+    let lower = trimmed.to_ascii_lowercase().replace('_', "-");
     if matches!(lower.as_str(), "auto" | "unknown" | "und") {
         return None;
     }
-    if matches!(lower.as_str(), "zh-tw" | "zh_tw" | "zh-hant" | "zh_hant") {
+    if lower == "zh-tw"
+        || lower == "zh-hant"
+        || lower.starts_with("zh-tw-")
+        || lower.starts_with("zh-hant-")
+    {
         return Some("zh-TW".to_string());
     }
     let mapped = match lower.as_str() {
         "english" => Some("en"),
         "arabic" => Some("ar"),
-        "hindi" => Some("hi"),
+        "hindi" | "hindustani" => Some("hi"),
         "nepali" => Some("ne"),
         "chinese" | "mandarin" | "simplified chinese" => Some("zh"),
         "traditional chinese" => Some("zh-TW"),
+        "cantonese" => Some("yue"),
         "spanish" => Some("es"),
         "french" => Some("fr"),
         "german" => Some("de"),
@@ -810,15 +815,36 @@ pub fn normalize_detected_lang_code(raw: &str) -> Option<String> {
         "thai" => Some("th"),
         "hungarian" => Some("hu"),
         "armenian" => Some("hy"),
+        "urdu" => Some("ur"),
+        "persian" | "farsi" => Some("fa"),
+        "tagalog" | "filipino" => Some("fil"),
+        "norwegian" | "norwegian bokmal" | "bokmal" => Some("nb"),
+        "greek" => Some("el"),
+        "bengali" | "bangla" => Some("bn"),
+        "tamil" => Some("ta"),
+        "swahili" => Some("sw"),
+        "malay" => Some("ms"),
+        "romanian" => Some("ro"),
+        "finnish" => Some("fi"),
+        "slovak" => Some("sk"),
+        "croatian" => Some("hr"),
+        "slovenian" => Some("sl"),
+        "lithuanian" => Some("lt"),
+        "latvian" => Some("lv"),
+        "estonian" => Some("et"),
+        "serbian" => Some("sr"),
         _ => None,
     };
     if let Some(code) = mapped {
         return Some(code.to_string());
     }
 
-    let primary = lower.split(['-', '_']).next().unwrap_or(&lower);
+    let primary = lower.split('-').next().unwrap_or(&lower);
     if (2..=3).contains(&primary.len()) && primary.chars().all(|c| c.is_ascii_alphabetic()) {
-        return Some(primary.to_string());
+        let canon = crate::catalog::canonicalize_language_code(&lower);
+        if !canon.is_empty() {
+            return Some(canon);
+        }
     }
     None
 }
@@ -907,32 +933,63 @@ fn dominant_text_script(text: &str) -> Option<TextScript> {
 fn lang_matches_script(code: &str, script: TextScript) -> bool {
     let lower = code.to_ascii_lowercase();
     match script {
-        TextScript::Arabic => lower == "ar",
-        TextScript::Hebrew => lower == "he",
-        TextScript::Devanagari => matches!(lower.as_str(), "hi" | "ne"),
-        TextScript::Cyrillic => matches!(lower.as_str(), "ru" | "uk" | "bg"),
+        TextScript::Arabic => matches!(lower.as_str(), "ar" | "fa" | "ur" | "ps" | "sd"),
+        TextScript::Hebrew => matches!(lower.as_str(), "he" | "yi"),
+        TextScript::Devanagari => matches!(lower.as_str(), "hi" | "ne" | "mr" | "sa"),
+        TextScript::Cyrillic => matches!(
+            lower.as_str(),
+            "ru" | "uk" | "bg" | "be" | "mk" | "sr" | "kk" | "tg" | "mn" | "tt" | "ba"
+        ),
         TextScript::Kana => lower == "ja",
         TextScript::Hangul => lower == "ko",
-        TextScript::Cjk => matches!(lower.as_str(), "zh" | "zh-tw" | "ja"),
+        TextScript::Cjk => matches!(lower.as_str(), "zh" | "zh-tw" | "ja" | "yue"),
         TextScript::Thai => lower == "th",
         TextScript::Armenian => lower == "hy",
-        TextScript::Latin => matches!(
+        TextScript::Latin => !matches!(
             lower.as_str(),
-            "en" | "es"
-                | "fr"
-                | "de"
-                | "vi"
-                | "pl"
-                | "it"
-                | "pt"
-                | "cs"
-                | "tr"
-                | "sv"
-                | "nl"
-                | "da"
-                | "ca"
-                | "id"
-                | "hu"
+            "ar" | "fa"
+                | "ur"
+                | "ps"
+                | "sd"
+                | "he"
+                | "yi"
+                | "hi"
+                | "ne"
+                | "mr"
+                | "sa"
+                | "ru"
+                | "uk"
+                | "bg"
+                | "be"
+                | "mk"
+                | "sr"
+                | "kk"
+                | "tg"
+                | "mn"
+                | "tt"
+                | "ba"
+                | "ja"
+                | "ko"
+                | "zh"
+                | "zh-tw"
+                | "yue"
+                | "th"
+                | "lo"
+                | "hy"
+                | "bn"
+                | "as"
+                | "ta"
+                | "te"
+                | "gu"
+                | "pa"
+                | "ml"
+                | "kn"
+                | "si"
+                | "km"
+                | "my"
+                | "ka"
+                | "am"
+                | "bo"
         ),
     }
 }
@@ -977,14 +1034,12 @@ pub fn build_worker_run_config(cfg: &AppSettings) -> WorkerRunConfig {
     let language = if model_cfg.input_language == "auto" {
         None
     } else {
-        Some(
-            model_cfg
-                .input_language
-                .split('-')
-                .next()
-                .unwrap_or("en")
-                .to_string(),
-        )
+        let canon = crate::catalog::canonicalize_language_code(&model_cfg.input_language);
+        if canon.is_empty() {
+            None
+        } else {
+            Some(canon)
+        }
     };
     WorkerRunConfig {
         language,

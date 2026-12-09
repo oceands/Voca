@@ -1,8 +1,12 @@
-import React, { useMemo, useState } from 'react';
-import { Check, Search } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { SectionPanel, SettingRow, ToggleSwitch } from '../components/SettingsPrimitives';
 import { ShortcutRecorder } from '../components/ShortcutRecorder';
-import { LANGUAGES, SORTED_LANGUAGES } from '../data/languages';
+import {
+  ALL_SPOKEN_LANGUAGES,
+  getLanguageMeta,
+  searchLanguages,
+} from '../data/languages';
 import { buildDefaultModelConfig, getEngineLabel, getModelById } from '../data/modelsCatalog';
 import { useModelStore } from '../stores/modelStore';
 import { useSettingsStore } from '../stores/settingsStore';
@@ -40,17 +44,46 @@ export const GeneralView: React.FC = () => {
     settings.modelConfigs[activeModel.id] ?? buildDefaultModelConfig(activeModel);
 
   const [langQuery, setLangQuery] = useState('');
+  const [primaryLangOpen, setPrimaryLangOpen] = useState(false);
+  const [primaryLangQuery, setPrimaryLangQuery] = useState('');
+  const primaryLangRef = useRef<HTMLDivElement>(null);
 
-  const filteredLanguages = useMemo(() => {
-    const q = langQuery.trim().toLowerCase();
-    if (!q) return SORTED_LANGUAGES;
-    return SORTED_LANGUAGES.filter(
-      ({ code, meta }) =>
-        code.toLowerCase().includes(q) ||
-        meta.name.toLowerCase().includes(q) ||
-        meta.nativeName.toLowerCase().includes(q)
-    );
-  }, [langQuery]);
+  useEffect(() => {
+    if (!primaryLangOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (primaryLangRef.current && !primaryLangRef.current.contains(e.target as Node)) {
+        setPrimaryLangOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPrimaryLangOpen(false);
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [primaryLangOpen]);
+
+  const filteredLanguages = useMemo(
+    () => searchLanguages(langQuery, ALL_SPOKEN_LANGUAGES),
+    [langQuery]
+  );
+
+  const modelLanguagePool = useMemo(
+    () =>
+      activeModel.supportedLanguages.map((code) => ({
+        code,
+        meta: getLanguageMeta(code),
+      })),
+    [activeModel.supportedLanguages]
+  );
+
+  const filteredModelLanguages = useMemo(
+    () => searchLanguages(primaryLangQuery, modelLanguagePool),
+    [modelLanguagePool, primaryLangQuery]
+  );
 
   const g = settings.general;
   const updateGeneral = (patch: Partial<typeof g>) => {
@@ -112,7 +145,7 @@ export const GeneralView: React.FC = () => {
             type="text"
             value={langQuery}
             onChange={(e) => setLangQuery(e.target.value)}
-            placeholder="Search 29 languages (e.g. English, हिन्दी, Deutsch, 日本語)..."
+            placeholder={`Search ${ALL_SPOKEN_LANGUAGES.length} languages (e.g. English, Farsi, 粵語, Urdu)...`}
             className="w-full bg-transparent outline-none text-sm"
             style={{ color: 'var(--voca-text)' }}
           />
@@ -334,30 +367,130 @@ export const GeneralView: React.FC = () => {
           label="Primary spoken language"
           description="Pin a language or let the model auto-detect."
         >
-          <select
-            value={activeModelConfig.inputLanguage}
-            onChange={(e) =>
-              updateActiveModelConfig({
-                inputLanguage: e.target.value as typeof activeModelConfig.inputLanguage,
-              })
-            }
-            className="px-3 py-1.5 rounded-lg text-xs font-medium outline-none cursor-pointer"
-            style={{
-              backgroundColor: 'var(--voca-surface-subtle)',
-              color: 'var(--voca-text)',
-              border: '1px solid var(--voca-border-strong)',
-            }}
-          >
-            <option value="auto">Auto-detect</option>
-            {activeModel.supportedLanguages.map((code) => {
-              const info = LANGUAGES[code];
-              return (
-                <option key={code} value={code}>
-                  {info.name} ({info.nativeName})
-                </option>
-              );
-            })}
-          </select>
+          <div className="relative" ref={primaryLangRef}>
+            <button
+              type="button"
+              onClick={() => setPrimaryLangOpen((v) => !v)}
+              className="inline-flex items-center justify-between gap-2 min-w-[200px] px-3 py-1.5 rounded-lg text-xs font-medium outline-none cursor-pointer"
+              style={{
+                backgroundColor: 'var(--voca-surface-subtle)',
+                color: 'var(--voca-text)',
+                border: primaryLangOpen
+                  ? '1px solid var(--voca-teal)'
+                  : '1px solid var(--voca-border-strong)',
+              }}
+            >
+              <span className="truncate">
+                {activeModelConfig.inputLanguage === 'auto'
+                  ? 'Auto-detect'
+                  : (() => {
+                      const info = getLanguageMeta(activeModelConfig.inputLanguage);
+                      return `${info.name} (${info.nativeName})`;
+                    })()}
+              </span>
+              <ChevronDown size={13} style={{ color: 'var(--voca-text-muted)' }} />
+            </button>
+
+            {primaryLangOpen && (
+              <div
+                className="absolute right-0 mt-1.5 w-72 rounded-xl overflow-hidden z-40"
+                style={{
+                  backgroundColor: 'var(--voca-surface)',
+                  border: '1px solid var(--voca-border-strong)',
+                  boxShadow: 'var(--voca-shadow-lg)',
+                }}
+              >
+                <div
+                  className="px-3 py-2 flex items-center gap-2"
+                  style={{ borderBottom: '1px solid var(--voca-border)' }}
+                >
+                  <Search size={13} style={{ color: 'var(--voca-text-subtle)' }} />
+                  <input
+                    type="text"
+                    value={primaryLangQuery}
+                    onChange={(e) => setPrimaryLangQuery(e.target.value)}
+                    placeholder={`Search ${activeModel.supportedLanguages.length} model languages...`}
+                    autoFocus
+                    className="w-full bg-transparent outline-none text-xs"
+                    style={{ color: 'var(--voca-text)' }}
+                  />
+                  {primaryLangQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setPrimaryLangQuery('')}
+                      aria-label="Clear primary language search"
+                      className="cursor-pointer"
+                      style={{ color: 'var(--voca-text-subtle)' }}
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
+
+                <div className="max-h-60 overflow-y-auto p-1 flex flex-col gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateActiveModelConfig({ inputLanguage: 'auto' });
+                      setPrimaryLangOpen(false);
+                      setPrimaryLangQuery('');
+                    }}
+                    className="w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between text-xs text-left cursor-pointer hover:bg-[var(--voca-surface-subtle)]"
+                    style={{
+                      backgroundColor:
+                        activeModelConfig.inputLanguage === 'auto'
+                          ? 'var(--voca-teal-soft)'
+                          : 'transparent',
+                      color:
+                        activeModelConfig.inputLanguage === 'auto'
+                          ? 'var(--voca-teal-text)'
+                          : 'var(--voca-text)',
+                    }}
+                  >
+                    <span className="font-medium">Auto-detect</span>
+                    {activeModelConfig.inputLanguage === 'auto' && <Check size={12} />}
+                  </button>
+
+                  {filteredModelLanguages.map(({ code, meta }) => {
+                    const selected = activeModelConfig.inputLanguage === code;
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        onClick={() => {
+                          updateActiveModelConfig({ inputLanguage: code });
+                          setPrimaryLangOpen(false);
+                          setPrimaryLangQuery('');
+                        }}
+                        className="w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 text-xs text-left cursor-pointer hover:bg-[var(--voca-surface-subtle)]"
+                        style={{
+                          backgroundColor: selected ? 'var(--voca-teal-soft)' : 'transparent',
+                          color: selected ? 'var(--voca-teal-text)' : 'var(--voca-text)',
+                        }}
+                      >
+                        <span className="truncate">
+                          {meta.name}{' '}
+                          <span style={{ color: 'var(--voca-text-muted)' }}>
+                            ({meta.nativeName})
+                          </span>
+                        </span>
+                        {selected && <Check size={12} className="shrink-0" />}
+                      </button>
+                    );
+                  })}
+
+                  {filteredModelLanguages.length === 0 && (
+                    <div
+                      className="px-3 py-3 text-xs text-center"
+                      style={{ color: 'var(--voca-text-muted)' }}
+                    >
+                      No model languages match &ldquo;{primaryLangQuery}&rdquo;
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         </SettingRow>
 
         {activeModel.translates && (

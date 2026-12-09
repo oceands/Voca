@@ -2,7 +2,7 @@ import React from 'react';
 import { ChevronRight, Sparkles } from 'lucide-react';
 import { AcousticBlossomLogo } from '../../components/AcousticBlossomLogo';
 import { ToggleSwitch } from '../../components/SettingsPrimitives';
-import { LANGUAGES } from '../../data/languages';
+import { getLanguageMeta } from '../../data/languages';
 import { getModelById } from '../../data/modelsCatalog';
 import { computeEntryWpm } from '../../lib/insights';
 import { useModelStore } from '../../stores/modelStore';
@@ -35,7 +35,7 @@ export const ReadyStep: React.FC<ReadyStepProps> = ({
 
   const languageSummary = settings.selectedLanguages
     .slice(0, 3)
-    .map((code) => LANGUAGES[code]?.name ?? code)
+    .map((code) => getLanguageMeta(code).name)
     .join(', ');
   const extraLangs =
     settings.selectedLanguages.length > 3

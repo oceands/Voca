@@ -110,6 +110,26 @@ fn map_error(err: Error) -> WorkerResponse {
     }
 }
 
+fn to_engine_language_code(canonical: &str, supported_languages: &[String]) -> String {
+    let norm = crate::catalog::canonicalize_language_code(canonical);
+    if norm == "zh-TW" {
+        return "zh".to_string();
+    }
+    if !supported_languages.is_empty()
+        && supported_languages
+            .iter()
+            .any(|s| s.eq_ignore_ascii_case(&norm))
+    {
+        return norm;
+    }
+    match norm.as_str() {
+        "nb" => "no".to_string(),
+        "fil" => "tl".to_string(),
+        "jv" => "jw".to_string(),
+        _ => norm,
+    }
+}
+
 fn resolve_language_for_model(
     requested: Option<&str>,
     preferred_languages: &[String],
@@ -119,8 +139,10 @@ fn resolve_language_for_model(
     if let Some(lang) = requested {
         let normalized = lang.trim();
         if !normalized.is_empty() && !normalized.eq_ignore_ascii_case("auto") {
-            let short = normalized.split('-').next().unwrap_or(normalized);
-            return Some(short.to_ascii_lowercase());
+            let canon = crate::catalog::canonicalize_language_code(normalized);
+            if !canon.is_empty() {
+                return Some(to_engine_language_code(&canon, supported_languages));
+            }
         }
     }
 
@@ -133,30 +155,29 @@ fn resolve_language_for_model(
         if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("auto") {
             continue;
         }
-        let short = trimmed
-            .split('-')
-            .next()
-            .unwrap_or(trimmed)
-            .to_ascii_lowercase();
+        let pref_canon = crate::catalog::canonicalize_language_code(trimmed);
+        if pref_canon.is_empty() {
+            continue;
+        }
         if supported_languages.is_empty()
             || supported_languages
                 .iter()
-                .any(|s| s.eq_ignore_ascii_case(&short))
+                .any(|s| crate::catalog::canonicalize_language_code(s) == pref_canon)
         {
-            return Some(short);
+            return Some(to_engine_language_code(&pref_canon, supported_languages));
         }
     }
 
     if supported_languages.is_empty()
         || supported_languages
             .iter()
-            .any(|s| s.eq_ignore_ascii_case("en"))
+            .any(|s| crate::catalog::canonicalize_language_code(s) == "en")
     {
         Some("en".to_string())
     } else {
         supported_languages
             .first()
-            .map(|s| s.to_ascii_lowercase())
+            .map(|s| to_engine_language_code(s, supported_languages))
             .or_else(|| Some("en".to_string()))
     }
 }
@@ -545,7 +566,32 @@ pub fn run_worker(cpu_only: bool) -> i32 {
 
 #[cfg(test)]
 mod tests {
-    use super::{build_whisper_initial_prompt, resolve_language_for_model};
+    use super::{
+        build_whisper_initial_prompt, resolve_language_for_model, to_engine_language_code,
+    };
+
+    #[test]
+    fn maps_canonical_codes_to_transcribe_cpp_codes() {
+        assert_eq!(to_engine_language_code("zh-TW", &[]), "zh");
+        assert_eq!(to_engine_language_code("nb", &[]), "no");
+        assert_eq!(to_engine_language_code("fil", &[]), "tl");
+        assert_eq!(to_engine_language_code("jv", &[]), "jw");
+        assert_eq!(to_engine_language_code("en-US", &[]), "en");
+
+        let qwen_langs = vec!["en".to_string(), "nb".to_string(), "fil".to_string()];
+        assert_eq!(to_engine_language_code("nb", &qwen_langs), "nb");
+        assert_eq!(to_engine_language_code("fil", &qwen_langs), "fil");
+
+        let whisper_langs = vec![
+            "en".to_string(),
+            "no".to_string(),
+            "tl".to_string(),
+            "jw".to_string(),
+        ];
+        assert_eq!(to_engine_language_code("nb", &whisper_langs), "no");
+        assert_eq!(to_engine_language_code("fil", &whisper_langs), "tl");
+        assert_eq!(to_engine_language_code("jv", &whisper_langs), "jw");
+    }
 
     #[test]
     fn resolves_language_fallback_for_models_without_auto_detect() {

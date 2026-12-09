@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -96,6 +96,50 @@ pub struct CatalogRoot {
     pub models: Vec<CatalogModel>,
 }
 
+/// Canonicalize spoken language tags into Voca's unified ISO code set.
+/// Preserves `zh-TW` separately from `zh`, strips regional subtags otherwise,
+/// and maps legacy ISO aliases (`no -> nb`, `tl -> fil`, `jw -> jv`, `iw -> he`).
+pub fn canonicalize_language_code(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let lower = trimmed.to_ascii_lowercase().replace('_', "-");
+    if lower == "zh-tw"
+        || lower == "zh-hant"
+        || lower.starts_with("zh-tw-")
+        || lower.starts_with("zh-hant-")
+    {
+        return "zh-TW".to_string();
+    }
+    let base = lower.split('-').next().unwrap_or(lower.as_str());
+    match base {
+        "no" => "nb".to_string(),
+        "tl" => "fil".to_string(),
+        "jw" => "jv".to_string(),
+        "iw" => "he".to_string(),
+        other => other.to_string(),
+    }
+}
+
+impl CatalogRoot {
+    #[allow(dead_code)]
+    pub fn all_supported_languages(&self) -> Vec<String> {
+        let mut seen = HashSet::new();
+        let mut out = Vec::new();
+        for model in &self.models {
+            for raw in &model.supported_languages {
+                let code = canonicalize_language_code(raw);
+                if !code.is_empty() && seen.insert(code.clone()) {
+                    out.push(code);
+                }
+            }
+        }
+        out.sort();
+        out
+    }
+}
+
 static CATALOG: OnceLock<CatalogRoot> = OnceLock::new();
 
 pub fn catalog() -> &'static CatalogRoot {
@@ -128,7 +172,7 @@ pub fn vad_model_path(models_dir: &Path) -> PathBuf {
 
 #[allow(dead_code)]
 pub fn model_supports_language(model_id: &str, lang: &str) -> bool {
-    let target = lang.trim().to_ascii_lowercase();
+    let target = canonicalize_language_code(lang);
     if target.is_empty() || target == "auto" {
         return true;
     }
@@ -136,7 +180,7 @@ pub fn model_supports_language(model_id: &str, lang: &str) -> bool {
         .map(|m| {
             m.supported_languages
                 .iter()
-                .any(|supported| supported.to_ascii_lowercase() == target)
+                .any(|supported| canonicalize_language_code(supported) == target)
         })
         .unwrap_or(false)
 }
@@ -171,15 +215,19 @@ pub fn resolve_model_entry_path(models_dir: &Path, model_id: &str) -> Option<Pat
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::HashSet;
 
     #[test]
     fn catalog_schema_and_count_valid() {
         let root = catalog();
         assert_eq!(root.schema_version, 1);
-        assert_eq!(root.models.len(), 22);
+        assert_eq!(root.models.len(), 24);
         assert_eq!(root.vad.id, "silero-vad");
         assert!(root.models.iter().all(|m| m.runtime_ready));
+        assert!(
+            root.all_supported_languages().len() >= 100,
+            "Expected at least 100 spoken languages, found {}",
+            root.all_supported_languages().len()
+        );
     }
 
     #[test]
@@ -240,5 +288,35 @@ mod tests {
         assert!(!voxtral.capabilities.translate);
         assert!(voxtral.capabilities.language_detection);
         assert!(model_supports_language("voxtral-mini-4b-realtime", "ar"));
+    }
+
+    #[test]
+    fn canonicalizes_language_aliases_and_supports_new_streaming_models() {
+        assert_eq!(canonicalize_language_code("en-US"), "en");
+        assert_eq!(canonicalize_language_code("ar_EG"), "ar");
+        assert_eq!(canonicalize_language_code("zh-TW"), "zh-TW");
+        assert_eq!(canonicalize_language_code("zh_Hant"), "zh-TW");
+        assert_eq!(canonicalize_language_code("no"), "nb");
+        assert_eq!(canonicalize_language_code("nb-NO"), "nb");
+        assert_eq!(canonicalize_language_code("tl"), "fil");
+        assert_eq!(canonicalize_language_code("fil-PH"), "fil");
+        assert_eq!(canonicalize_language_code("jw"), "jv");
+        assert_eq!(canonicalize_language_code("iw"), "he");
+
+        assert!(model_supports_language("whisper-large-v3-turbo", "ur"));
+        assert!(model_supports_language("whisper-large-v3-turbo", "no"));
+        assert!(model_supports_language("whisper-large-v3-turbo", "tl"));
+        assert!(model_supports_language("whisper-large-v3-turbo", "yue"));
+
+        let nemotron = model_by_id("nemotron-3.5-asr-streaming-0.6b")
+            .expect("nemotron-3.5-asr-streaming-0.6b must exist");
+        assert!(nemotron.capabilities.streaming);
+        assert!(nemotron.capabilities.language_detection);
+
+        let parakeet_unified =
+            model_by_id("parakeet-unified-en-0.6b").expect("parakeet-unified-en-0.6b must exist");
+        assert!(parakeet_unified.capabilities.streaming);
+        assert!(!parakeet_unified.capabilities.language_detection);
+        assert_eq!(parakeet_unified.supported_languages, vec!["en"]);
     }
 }

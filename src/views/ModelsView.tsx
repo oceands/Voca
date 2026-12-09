@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownToLine,
   Check,
+  ChevronDown,
   FolderOpen,
   HelpCircle,
   Languages,
@@ -12,12 +13,18 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { LANGUAGES } from '../data/languages';
+import {
+  ALL_SPOKEN_LANGUAGES,
+  getLanguageMeta,
+  searchLanguages,
+} from '../data/languages';
 import {
   computeDynamicBadges,
   getCompositeScore,
   getCoverageCount,
+  getModelLanguageScore,
   getScoreTier,
+  hasExplicitLanguageScore,
 } from '../data/modelsCatalog';
 import { bridge } from '../lib/bridge';
 import { useModelStore } from '../stores/modelStore';
@@ -92,6 +99,7 @@ const ScorePill: React.FC<{ score?: number | null; emphasize?: boolean; title?: 
 export const ModelsView: React.FC = () => {
   const settings = useSettingsStore((s) => s.settings);
   const selectModel = useSettingsStore((s) => s.selectModel);
+  const toggleSelectedLanguage = useSettingsStore((s) => s.toggleSelectedLanguage);
   const setActiveNav = useSettingsStore((s) => s.setActiveNav);
   const showToast = useSettingsStore((s) => s.showToast);
 
@@ -109,6 +117,32 @@ export const ModelsView: React.FC = () => {
   const [onlyLivePreview, setOnlyLivePreview] = useState(false);
   const [onlyTranslates, setOnlyTranslates] = useState(false);
   const [showScoreLegend, setShowScoreLegend] = useState(false);
+  const [langPickerOpen, setLangPickerOpen] = useState(false);
+  const [langQuery, setLangQuery] = useState('');
+  const langPickerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!langPickerOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (langPickerRef.current && !langPickerRef.current.contains(e.target as Node)) {
+        setLangPickerOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLangPickerOpen(false);
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [langPickerOpen]);
+
+  const filteredPickerLanguages = useMemo(
+    () => searchLanguages(langQuery, ALL_SPOKEN_LANGUAGES),
+    [langQuery]
+  );
 
   const selectedLanguages = settings.selectedLanguages;
   const showPerLanguageCols = selectedLanguages.length <= 5;
@@ -186,7 +220,7 @@ export const ModelsView: React.FC = () => {
 
   const languageSummaryLabel =
     selectedLanguages.length <= 3
-      ? selectedLanguages.map((code) => LANGUAGES[code]?.name ?? code).join(', ')
+      ? selectedLanguages.map((code) => getLanguageMeta(code).name).join(', ')
       : `${selectedLanguages.length} languages selected`;
 
   const renderModelRow = (model: ModelSpec, installed: boolean) => {
@@ -292,14 +326,22 @@ export const ModelsView: React.FC = () => {
         </div>
 
         {/* Per-Language Scores (only shown when <= 5 languages are selected) */}
-        {visibleLangCols.map((lang) => (
-          <div key={lang} className="flex justify-center">
-            <ScorePill
-              score={model.scores[lang]}
-              title={`${LANGUAGES[lang]?.name ?? lang}: ${model.scores[lang] ?? 'Not supported'}`}
-            />
-          </div>
-        ))}
+        {visibleLangCols.map((lang) => {
+          const score = getModelLanguageScore(model, lang);
+          const meta = getLanguageMeta(lang);
+          const isExplicit = hasExplicitLanguageScore(model, lang);
+          const tooltip =
+            score === null
+              ? `${meta.name}: Not supported`
+              : isExplicit
+                ? `${meta.name}: ${score}`
+                : `${meta.name}: ${score} (estimated from model accuracy)`;
+          return (
+            <div key={lang} className="flex justify-center">
+              <ScorePill score={score} title={tooltip} />
+            </div>
+          );
+        })}
 
         {/* Average Score (shown for 2–5 languages alongside cols, or as the sole score column for >5 languages) */}
         {showAvgCol && (
@@ -480,19 +522,130 @@ export const ModelsView: React.FC = () => {
             <span>Open Models Folder</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveNav('general')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer"
-            style={{
-              backgroundColor: 'var(--voca-surface)',
-              color: 'var(--voca-text)',
-              border: '1px solid var(--voca-border-strong)',
-            }}
-          >
-            <Settings2 size={13} style={{ color: 'var(--voca-teal-text)' }} />
-            <span>Languages in General</span>
-          </button>
+          <div className="relative" ref={langPickerRef}>
+            <button
+              type="button"
+              onClick={() => setLangPickerOpen((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer"
+              style={{
+                backgroundColor: langPickerOpen ? 'var(--voca-teal-soft)' : 'var(--voca-surface)',
+                color: langPickerOpen ? 'var(--voca-teal-text)' : 'var(--voca-text)',
+                border: langPickerOpen
+                  ? '1px solid var(--voca-teal)'
+                  : '1px solid var(--voca-border-strong)',
+              }}
+            >
+              <Languages size={13} style={{ color: 'var(--voca-teal-text)' }} />
+              <span>Spoken Languages ({selectedLanguages.length})</span>
+              <ChevronDown size={13} />
+            </button>
+
+            {langPickerOpen && (
+              <div
+                className="absolute right-0 mt-2 w-80 rounded-2xl overflow-hidden z-40"
+                style={{
+                  backgroundColor: 'var(--voca-surface)',
+                  border: '1px solid var(--voca-border-strong)',
+                  boxShadow: 'var(--voca-shadow-lg)',
+                }}
+              >
+                <div
+                  className="px-3 py-2.5 flex items-center gap-2"
+                  style={{ borderBottom: '1px solid var(--voca-border)' }}
+                >
+                  <Search size={14} style={{ color: 'var(--voca-text-subtle)' }} />
+                  <input
+                    type="text"
+                    value={langQuery}
+                    onChange={(e) => setLangQuery(e.target.value)}
+                    placeholder={`Search ${ALL_SPOKEN_LANGUAGES.length} languages...`}
+                    autoFocus
+                    className="w-full bg-transparent outline-none text-xs"
+                    style={{ color: 'var(--voca-text)' }}
+                  />
+                  {langQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setLangQuery('')}
+                      aria-label="Clear language search"
+                      className="cursor-pointer"
+                      style={{ color: 'var(--voca-text-subtle)' }}
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
+                </div>
+
+                <div className="max-h-64 overflow-y-auto p-1.5 flex flex-col gap-0.5">
+                  {filteredPickerLanguages.map(({ code, meta }) => {
+                    const active = selectedLanguages.includes(code);
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        onClick={() => toggleSelectedLanguage(code)}
+                        className="w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left cursor-pointer transition-colors hover:bg-[var(--voca-surface-subtle)]"
+                        style={{
+                          backgroundColor: active ? 'var(--voca-teal-soft)' : 'transparent',
+                        }}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium truncate" style={{ color: 'var(--voca-text)' }}>
+                            {meta.name}{' '}
+                            <span style={{ color: 'var(--voca-text-muted)' }}>
+                              ({meta.nativeName})
+                            </span>
+                          </div>
+                          <div className="font-mono-code text-[10px]" style={{ color: 'var(--voca-text-subtle)' }}>
+                            {code} · {meta.modelCount} models
+                          </div>
+                        </div>
+                        <span
+                          className="w-4 h-4 rounded-full flex items-center justify-center shrink-0"
+                          style={{
+                            backgroundColor: active ? 'var(--voca-teal)' : 'transparent',
+                            color: '#0B0C0F',
+                            border: active ? 'none' : '1px solid var(--voca-border-strong)',
+                          }}
+                        >
+                          {active && <Check size={11} strokeWidth={2.5} />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {filteredPickerLanguages.length === 0 && (
+                    <div className="px-3 py-4 text-xs text-center" style={{ color: 'var(--voca-text-muted)' }}>
+                      No languages match &ldquo;{langQuery}&rdquo;
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  className="px-3 py-2 flex items-center justify-between text-xs"
+                  style={{
+                    borderTop: '1px solid var(--voca-border)',
+                    backgroundColor: 'var(--voca-surface-subtle)',
+                  }}
+                >
+                  <span style={{ color: 'var(--voca-text-muted)' }}>
+                    {selectedLanguages.length} active
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLangPickerOpen(false);
+                      setActiveNav('general');
+                    }}
+                    className="inline-flex items-center gap-1 font-medium cursor-pointer hover:underline"
+                    style={{ color: 'var(--voca-teal-text)' }}
+                  >
+                    <Settings2 size={12} />
+                    <span>All settings</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

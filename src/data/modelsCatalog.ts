@@ -1,5 +1,5 @@
 import catalogJson from '../../src-tauri/src/catalog/catalog.json';
-import { normalizeLanguageCode } from './languages';
+import { canonicalLanguageCode, normalizeLanguageCode } from './languages';
 import type {
   CatalogModel,
   CatalogRoot,
@@ -30,9 +30,13 @@ export function catalogModelToSpec(model: CatalogModel): ModelSpec {
       scores[code] = val;
     }
   }
-  const supportedLanguages = model.supportedLanguages
-    .map((raw) => normalizeLanguageCode(raw))
-    .filter((c): c is LanguageCode => c !== null);
+  const supportedLanguages: LanguageCode[] = [];
+  for (const raw of model.supportedLanguages) {
+    const code = normalizeLanguageCode(raw);
+    if (code && !supportedLanguages.includes(code)) {
+      supportedLanguages.push(code);
+    }
+  }
 
   return {
     id: model.id,
@@ -117,17 +121,41 @@ export function getScoreTier(score: number): ScoreTier {
   return 'limited';
 }
 
-export function getCompositeScore(model: ModelSpec, langs: LanguageCode[]): number | null {
+type ScorableModel = Pick<ModelSpec, 'supportedLanguages' | 'scores' | 'benchmarks'>;
+
+export function hasExplicitLanguageScore(model: Pick<ScorableModel, 'scores'>, rawLang: LanguageCode): boolean {
+  const canon = canonicalLanguageCode(rawLang);
+  return typeof model.scores[canon] === 'number' || typeof model.scores[rawLang] === 'number';
+}
+
+export function getModelLanguageScore(model: ScorableModel, rawLang: LanguageCode): number | null {
+  const canon = canonicalLanguageCode(rawLang);
+  if (!canon) return null;
+  const explicit = model.scores[canon] ?? model.scores[rawLang];
+  if (typeof explicit === 'number') {
+    return explicit;
+  }
+  const isSupported = model.supportedLanguages.some(
+    (s) => canonicalLanguageCode(s) === canon
+  );
+  if (isSupported) {
+    return Math.round(model.benchmarks.accuracy * 0.88);
+  }
+  return null;
+}
+
+export function getCompositeScore(model: ScorableModel, langs: LanguageCode[]): number | null {
   const values = langs
-    .map((code) => model.scores[code])
+    .map((code) => getModelLanguageScore(model, code))
     .filter((v): v is number => typeof v === 'number');
   if (values.length === 0) return null;
   const avg = values.reduce((sum, val) => sum + val, 0) / values.length;
   return Math.round(avg);
 }
 
-export function getCoverageCount(model: ModelSpec, langs: LanguageCode[]): number {
-  return langs.filter((code) => model.supportedLanguages.includes(code)).length;
+export function getCoverageCount(model: Pick<ScorableModel, 'supportedLanguages'>, langs: LanguageCode[]): number {
+  const supported = new Set(model.supportedLanguages.map((s) => canonicalLanguageCode(s)));
+  return langs.filter((code) => supported.has(canonicalLanguageCode(code))).length;
 }
 
 type BadgeCandidateModel = Pick<
@@ -140,26 +168,22 @@ function normalizeRequestedLangs(selectedLanguages: string[]): string[] {
   for (const raw of selectedLanguages) {
     const trimmed = raw.trim();
     if (!trimmed || trimmed.toLowerCase() === 'auto') continue;
-    const norm = normalizeLanguageCode(trimmed) ?? trimmed.toLowerCase();
-    if (!out.includes(norm)) out.push(norm);
+    const norm = normalizeLanguageCode(trimmed) ?? canonicalLanguageCode(trimmed);
+    if (norm && !out.includes(norm)) out.push(norm);
   }
   return out;
 }
 
 function modelMatchesAllLangs(model: BadgeCandidateModel, langs: string[]): boolean {
   if (langs.length === 0) return true;
-  const supported = new Set(model.supportedLanguages.map((l) => l.toLowerCase()));
-  return langs.every((l) => supported.has(l.toLowerCase()));
+  const supported = new Set(model.supportedLanguages.map((l) => canonicalLanguageCode(l)));
+  return langs.every((l) => supported.has(canonicalLanguageCode(l)));
 }
 
 function avgLangScore(model: BadgeCandidateModel, langs: string[]): number {
   if (langs.length === 0) return model.benchmarks.accuracy;
-  const scoreMap = new Map<string, number>();
-  for (const [k, v] of Object.entries(model.scores)) {
-    if (typeof v === 'number') scoreMap.set(k.toLowerCase(), v);
-  }
   const vals = langs
-    .map((l) => scoreMap.get(l.toLowerCase()))
+    .map((l) => getModelLanguageScore(model, l))
     .filter((v): v is number => typeof v === 'number');
   if (vals.length === 0) return model.benchmarks.accuracy;
   return vals.reduce((sum, v) => sum + v, 0) / vals.length;

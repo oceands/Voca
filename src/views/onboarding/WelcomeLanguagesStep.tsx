@@ -1,7 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Search, ShieldCheck, X } from 'lucide-react';
 import { AcousticBlossomLogo } from '../../components/AcousticBlossomLogo';
-import { LANGUAGES, SORTED_LANGUAGES } from '../../data/languages';
+import {
+  ALL_SPOKEN_LANGUAGES,
+  getLanguageMeta,
+  searchLanguages,
+} from '../../data/languages';
 import { useSettingsStore } from '../../stores/settingsStore';
 
 export const WelcomeLanguagesStep: React.FC = () => {
@@ -9,16 +13,10 @@ export const WelcomeLanguagesStep: React.FC = () => {
   const toggleSelectedLanguage = useSettingsStore((s) => s.toggleSelectedLanguage);
   const [query, setQuery] = useState('');
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return SORTED_LANGUAGES;
-    return SORTED_LANGUAGES.filter(
-      ({ code, meta }) =>
-        code.toLowerCase().includes(q) ||
-        meta.name.toLowerCase().includes(q) ||
-        meta.nativeName.toLowerCase().includes(q)
-    );
-  }, [query]);
+  const filtered = useMemo(
+    () => searchLanguages(query, ALL_SPOKEN_LANGUAGES),
+    [query]
+  );
 
   return (
     <div className="flex flex-col items-center text-center gap-6">
@@ -71,7 +69,7 @@ export const WelcomeLanguagesStep: React.FC = () => {
           style={{ borderBottom: '1px solid var(--voca-border)' }}
         >
           {selectedLanguages.map((code) => {
-            const meta = LANGUAGES[code];
+            const meta = getLanguageMeta(code);
             const canRemove = selectedLanguages.length > 1;
             return (
               <span
@@ -83,12 +81,12 @@ export const WelcomeLanguagesStep: React.FC = () => {
                   border: '1px solid var(--voca-teal)',
                 }}
               >
-                <span>{meta?.nativeName ?? code}</span>
+                <span>{meta.nativeName}</span>
                 {canRemove && (
                   <button
                     type="button"
                     onClick={() => toggleSelectedLanguage(code)}
-                    aria-label={`Remove ${meta?.name ?? code}`}
+                    aria-label={`Remove ${meta.name}`}
                     className="cursor-pointer opacity-80 hover:opacity-100"
                   >
                     <X size={12} />
@@ -104,7 +102,7 @@ export const WelcomeLanguagesStep: React.FC = () => {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search languages (e.g. English, العربية, हिन्दी)..."
+              placeholder={`Search ${ALL_SPOKEN_LANGUAGES.length} languages (e.g. English, العربية, Farsi, Cantonese)...`}
               className="w-full bg-transparent outline-none text-xs py-1"
               style={{ color: 'var(--voca-text)' }}
             />

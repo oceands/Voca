@@ -3,13 +3,15 @@ import {
   buildDefaultModelConfig,
   computeDynamicBadges,
   FALLBACK_CATALOG_ROOT,
+  getCompositeScore,
+  getModelLanguageScore,
   MODELS_CATALOG,
 } from './modelsCatalog';
 
 describe('modelsCatalog', () => {
-  it('loads unified offline catalog with 22 runtime-ready models including Cohere Arabic', () => {
+  it('loads unified offline catalog with 24 runtime-ready models including Cohere Arabic and new streaming models', () => {
     expect(FALLBACK_CATALOG_ROOT.schemaVersion).toBe(1);
-    expect(MODELS_CATALOG).toHaveLength(22);
+    expect(MODELS_CATALOG).toHaveLength(24);
 
     const arabic = MODELS_CATALOG.find((m) => m.id === 'cohere-transcribe-arabic-07-2026');
     expect(arabic).toBeDefined();
@@ -17,6 +19,18 @@ describe('modelsCatalog', () => {
     expect(arabic?.capabilities.languageDetection).toBe(false);
     expect(arabic?.capabilities.streaming).toBe(false);
     expect(arabic?.capabilities.translate).toBe(false);
+
+    const nemotron = MODELS_CATALOG.find((m) => m.id === 'nemotron-3.5-asr-streaming-0.6b');
+    expect(nemotron).toBeDefined();
+    expect(nemotron?.livePreview).toBe(true);
+    expect(nemotron?.capabilities.languageDetection).toBe(true);
+    expect(nemotron?.supportedLanguages).toContain('nb');
+
+    const parakeetUnified = MODELS_CATALOG.find((m) => m.id === 'parakeet-unified-en-0.6b');
+    expect(parakeetUnified).toBeDefined();
+    expect(parakeetUnified?.livePreview).toBe(true);
+    expect(parakeetUnified?.capabilities.languageDetection).toBe(false);
+    expect(parakeetUnified?.supportedLanguages).toEqual(['en']);
   });
 
   it('builds sensible default per-model configuration', () => {
@@ -50,5 +64,19 @@ describe('modelsCatalog', () => {
   it('highlights Cohere Transcribe Arabic when Arabic is selected', () => {
     const arabicBadges = computeDynamicBadges(FALLBACK_CATALOG_ROOT.models, ['ar'], 'gpu');
     expect(arabicBadges['cohere-transcribe-arabic-07-2026']).toContain('Best for Arabic');
+  });
+
+  it('provides fallback accuracy-derived scores for supported languages lacking explicit per-language scores', () => {
+    const turbo = MODELS_CATALOG.find((m) => m.id === 'whisper-large-v3-turbo')!;
+    const parakeetUnified = MODELS_CATALOG.find((m) => m.id === 'parakeet-unified-en-0.6b')!;
+
+    expect(getModelLanguageScore(turbo, 'en')).toBe(turbo.scores.en);
+    const expectedFallback = Math.round(turbo.benchmarks.accuracy * 0.88);
+    expect(getModelLanguageScore(turbo, 'ur')).toBe(expectedFallback);
+    expect(getModelLanguageScore(turbo, 'fa')).toBe(expectedFallback);
+    expect(getModelLanguageScore(turbo, 'el')).toBe(expectedFallback);
+    expect(getCompositeScore(turbo, ['ur', 'fa'])).toBe(expectedFallback);
+
+    expect(getModelLanguageScore(parakeetUnified, 'ur')).toBeNull();
   });
 });
