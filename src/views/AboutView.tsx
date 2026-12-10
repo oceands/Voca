@@ -48,7 +48,7 @@ export const AboutView: React.FC = () => {
     } catch (err) {
       setUpdateResult({
         status: 'error',
-        currentVersion: appPaths?.version ?? '0.1.0',
+        currentVersion: appPaths?.version ?? '1.0.0',
         latestVersion: null,
         notes: null,
         message: err instanceof Error ? err.message : String(err),
@@ -116,7 +116,7 @@ export const AboutView: React.FC = () => {
                   color: 'var(--voca-teal-text)',
                 }}
               >
-                v{appPaths?.version ?? '0.1.0'} (V1)
+                v{appPaths?.version ?? '1.0.0'} (V1)
               </span>
             </div>
             <p className="text-xs mt-1.5" style={{ color: 'var(--voca-text-muted)' }}>
@@ -213,7 +213,7 @@ export const AboutView: React.FC = () => {
                   : updateResult.status === 'unconfigured'
                     ? 'Dev / Unsigned build'
                     : 'Check failed'
-              : `v${appPaths?.version ?? '0.1.0'}`}
+              : `v${appPaths?.version ?? '1.0.0'}`}
           </span>
         </SettingRow>
       </SectionPanel>
