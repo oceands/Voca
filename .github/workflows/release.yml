@@ -51,7 +51,23 @@ jobs:
             Start-Process -FilePath $installer -ArgumentList "--accept-licenses", "--default-answer", "--confirm-command", "install" -Wait
           }
           "VULKAN_SDK=$vulkanDir" | Out-File -FilePath $env:GITHUB_ENV -Append
+          $env:VULKAN_SDK = $vulkanDir
           "$vulkanDir\Bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+
+          $spirvVersion = "vulkan-sdk-$vulkanVer"
+          $spirvSource = "$env:RUNNER_TEMP\SPIRV-Headers"
+          $spirvBuild = "$env:RUNNER_TEMP\SPIRV-Headers-build"
+          git clone --depth 1 --branch $spirvVersion https://github.com/KhronosGroup/SPIRV-Headers.git $spirvSource
+          cmake -S $spirvSource -B $spirvBuild `
+            -DCMAKE_INSTALL_PREFIX="$vulkanDir" `
+            -DSPIRV_HEADERS_ENABLE_TESTS=OFF `
+            -DSPIRV_HEADERS_ENABLE_INSTALL=ON
+          cmake --build $spirvBuild --config Release --target install
+
+          $spirvConfig = "$vulkanDir\share\cmake\SPIRV-Headers\SPIRV-HeadersConfig.cmake"
+          if (-not (Test-Path $spirvConfig)) {
+            throw "SPIRV-Headers CMake package was not installed: $spirvConfig"
+          }
 
       - name: Stage VC++ Redistributable (x64) & bundle directories
         shell: pwsh
