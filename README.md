@@ -1,71 +1,112 @@
 # Voca
 
-**Open-source, local-first voice-to-text dictation desktop app** powered by **Rust**, **Tauri v2**, **Silero VAD**, **whisper.cpp**, and **TypeScript / React**.
+**Turn your voice into text anywhere you can type.** Voca is a free, open-source desktop dictation app for Windows and macOS. Press a shortcut, speak naturally, and Voca transcribes your words and pastes them into the app you’re using.
 
-Speak anywhere on your desktop via a global shortcut (`Ctrl+Shift+Space` / `Cmd+Shift+Space`), filter silence locally with Silero VAD ONNX, transcribe offline with local model weights, and paste directly into the active window.
+Speech recognition runs on your computer with the model you choose. After downloading a model, you can dictate without an internet connection. No account or subscription is needed for local dictation.
 
----
+[![CI](https://github.com/oceands/Voca/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/oceands/Voca/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-00cdb2.svg)](LICENSE)
 
-## Features
+## See Voca
 
-- **100% Local Audio Pipeline (Rust):** `cpal` 16 kHz mono mic capture → Silero VAD v5 (`ort` ONNX Runtime) silence trimming → `whisper-rs` (`whisper.cpp`) inference → clipboard-preserving paste (`arboard` + `enigo`).
-- **Configurable Global Shortcut:** Smart Hold/Tap (`>= 300 ms` hold releases to stop; short tap toggles), Hold-only, Toggle-only, and recording-scoped `Escape` cancel.
-- **Unified Model Registry (`models-registry.json`):** Single JSON manifest backing all 29 cataloged speech models with Hugging Face download URLs, original Voca 0–100 Resonance language scores, and pluggable backend dispatch (`src-tauri/src/engines/`).
-- **Dashboard & Insights:** Dictation history feed, Words Dictated, Avg/Peak WPM, daily streak, time saved, and **Obsidian Dark** / **Pearl Light** themes.
+<p align="center">
+  <img src="brand/screens/home-dark.png" alt="Voca home screen showing dictation history and shortcuts" width="1000">
+</p>
 
----
+Choose a speech model that fits your languages and computer. Voca shows each model’s supported languages, download size, and community-facing scores in the app.
 
-## Architecture
+<p align="center">
+  <img src="brand/screens/models-dark.png" alt="Voca model library showing model choices and download sizes" width="1000">
+</p>
 
-| Layer | Location | Responsibility |
-| --- | --- | --- |
-| **Model Registry** | `models-registry.json` | Single source of truth for Hugging Face URLs, filenames, engines, and runtime readiness |
-| **Native Backend (Rust)** | `src-tauri/src/` | Audio capture (`audio.rs`), VAD (`vad.rs`), downloader (`downloader.rs`), engines (`engines/mod.rs`, `whisper_engine.rs`), paste (`paste.rs`), tray & shortcuts (`lib.rs`) |
-| **Desktop UI (TypeScript / React)** | `src/` | Views (`HomeView`, `InsightsView`, `ModelsView`, `GeneralView`, `AdvancedView`, `AboutView`), `pill.html` floating overlay, Tauri IPC bridge (`src/lib/bridge.ts`) |
+## What you can do
 
----
+- **Dictate in your everyday apps.** Voca pastes completed text into the active window.
+- **Choose how the shortcut works.** Hold it while speaking, tap to start and stop, or use Smart mode for either style. The default shortcut is **Ctrl + Shift + Space** on Windows and **Command + Shift + Space** on macOS.
+- **Pick a speech model.** Browse, download, and switch between models in Voca. Model size and language support vary.
+- **Use live previews with supported models.** See recognized text while you are speaking.
+- **Keep useful words consistent.** Add names and specialist terms to your dictionary and clean up common filler words.
+- **Review past dictations.** Search, copy, replay, retry, export, or delete items from your local history.
+- **Make it yours.** Choose a light or dark appearance and adjust recording behavior.
 
-## Prerequisites
+## Privacy, in plain language
 
-- **Node.js** 20+ & `npm`
-- **Rust** (`rustup` stable toolchain)
-- **Windows:** Visual Studio 2022 Build Tools (`Desktop development with C++` + Windows 10/11 SDK), CMake, LLVM (`LIBCLANG_PATH` pointing to `LLVM\bin`)
-- **macOS:** Xcode Command Line Tools & CMake (`brew install cmake`)
-- **Linux:** `build-essential`, `cmake`, `clang`, `libwebkit2gtk-4.1-dev`, `libasound2-dev`, `libxdo-dev`
+Voca recognizes speech on your computer using the model you selected. Model files are downloaded when you choose them; after that, local dictation can work offline. Your settings, dictation history, downloaded models, and saved recordings are kept in your local app data folder.
 
----
+There is an optional AI text-polishing feature for people who configure a compatible provider and turn it on. When used, the transcript text is sent to that provider for editing. You do not need this feature for normal dictation.
 
-## Development vs Standalone `.exe`
+## Get Voca
 
-Because Voca compiles your UI and Rust code into a native desktop binary, there are **two distinct workflows**:
+When a release is available, download it from **[GitHub Releases](https://github.com/oceands/Voca/releases)**. Choose the installer for your computer:
 
-1. **Hot-reload development (`npm run dev:app` / `npm run tauri dev`):**
-   - Starts a local Vite dev server on `http://localhost:1420` **inside** the native Tauri window.
-   - Edits in `src/` hot-reload immediately in the running app window; edits in `src-tauri/src/` automatically recompile and restart `voca.exe`.
-2. **Standalone distributable `.exe` (`npm run build:exe` / `npm run tauri build`):**
-   - Bundles the compiled React UI (`dist/`) directly into `src-tauri/target/release/voca.exe` (and installers under `src-tauri/target/release/bundle/`).
-   - **No Vite server or browser needed** — you can double-click `voca.exe` anywhere.
-   - Because `dist/` is baked into the binary at build time, **code changes do NOT update a previously built `.exe` until you re-run `npm run build:exe`**.
+| Computer | Download |
+| --- | --- |
+| Windows 64-bit | `.exe` or `.msi` installer |
+| Windows ARM | ARM64 `.exe` or `.msi` installer |
+| Mac with Apple silicon | `.dmg` installer |
+| Intel Mac | `.dmg` installer |
 
----
+The first launch guides you through choosing languages, downloading a speech model, and setting up your microphone and shortcut. Models can be large, so their download size is shown before you choose one. The app itself does not include every speech model.
 
-## Where Data & Models Live
+**Note:** Current builds are not signed with paid platform certificates. Windows or macOS may show an additional security warning when you open an installer or app.
 
-Voca stores everything locally in Tauri's standard app data directory:
+## Want to help?
 
-- **Windows:** `%APPDATA%\com.voca.desktop\` (`C:\Users\<user>\AppData\Roaming\com.voca.desktop\`)
-  - `models\<model-id>\` — downloaded Hugging Face weights + `models\vad\silero_vad.onnx`
-  - `settings.json` — shortcuts, language selection, theme, model config
-  - `dictations.json` — local dictation log
+You don’t need to know the whole codebase to make a useful contribution. Some good first steps:
+
+- Try the app on Windows or macOS and report confusing setup steps or bugs.
+- Improve a screen, keyboard interaction, or accessibility detail.
+- Improve the help text or add a screenshot for a feature.
+- Add a speech model to the catalog with its source, license, supported languages, and verified file checksum.
+- Fix a small issue or add a regression test.
+
+See the [contribution guide](CONTRIBUTING.md) for setup instructions, checks, and model catalog rules. If you are unsure where to begin, open an issue describing what you would like to work on before making a large change.
+
+## Build Voca from source
+
+### What you need
+
+- **Node.js 22 or newer** and npm
+- **Rust stable** with `rustfmt` and `clippy`
+- **Windows:** Visual Studio Build Tools with C++, CMake, and LLVM/libclang
+- **macOS:** Xcode Command Line Tools
+
+Voca currently targets Windows and macOS. Linux is not a supported desktop target yet.
+
+### Run the desktop app
+
+```bash
+git clone https://github.com/oceands/Voca.git
+cd Voca
+npm ci
+npm run tauri dev
+```
+
+To preview only the web interface in a browser, run `npm run dev`. Some native features, including microphone capture and global shortcuts, require the desktop app.
+
+### Run the checks
+
+```bash
+npm test
+npx tsc --noEmit
+npm run build
+cargo fmt --manifest-path src-tauri/Cargo.toml --check
+cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
+cargo test --manifest-path src-tauri/Cargo.toml
+```
+
+The same checks run on Windows and macOS in [GitHub Actions](https://github.com/oceands/Voca/actions/workflows/ci.yml).
+
+## Where Voca saves your data
+
+Voca keeps app data on your computer:
+
+- **Windows:** `%APPDATA%\com.voca.desktop\`
 - **macOS:** `~/Library/Application Support/com.voca.desktop/`
-- **Linux:** `~/.local/share/com.voca.desktop/`
 
----
+This folder contains your settings, local history database, recordings, and downloaded speech models. You can manage your history from inside the app; the About page also provides access to the data folder.
 
-## Contributing
+## Project details
 
-We welcome PRs — especially new Rust inference runners (`onnx-tdt`, `onnx-ctc`, `audio-llm`) and new model entries! See [CONTRIBUTING.md](CONTRIBUTING.md).
+Voca is built with **Rust**, **Tauri**, **React**, and **TypeScript**. The Rust side handles microphone capture, speech processing, local model downloads, history, and pasting text; the React interface provides setup, dictation history, model choices, and settings.
 
-## License
-
-[MIT](LICENSE)
+The app is licensed under the [MIT License](LICENSE). Speech models are distributed under their own licenses; check the model details in Voca before downloading or using one.
