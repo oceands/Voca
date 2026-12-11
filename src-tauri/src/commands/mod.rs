@@ -276,7 +276,7 @@ pub fn get_permission_status(
     {
         if status.accessibility == "granted" {
             let shortcut = settings_mgr.snapshot().general.transcribe_shortcut;
-            shortcuts.start(app, shortcut);
+            shortcuts.start(app.clone(), shortcut);
         }
     }
     let _ = (&app, &settings_mgr, &shortcuts);

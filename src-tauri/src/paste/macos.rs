@@ -5,9 +5,10 @@ use std::time::{Duration, Instant};
 
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
-use objc2::{define_class, msg_send, MainThreadMarker, MainThreadOnly};
+use objc2::{define_class, msg_send, DefinedClass, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
-    NSPasteboard, NSPasteboardItem, NSPasteboardTypeOwner, NSPasteboardTypeString, NSWorkspace,
+    NSPasteboard, NSPasteboardItem, NSPasteboardTypeOwner, NSPasteboardTypeString,
+    NSPasteboardWriting, NSWorkspace,
 };
 use objc2_foundation::{NSArray, NSData, NSObject, NSObjectProtocol, NSString};
 use tauri::AppHandle;
@@ -65,7 +66,12 @@ fn restore_pasteboard_bytes(pb: &NSPasteboard, saved: &[SavedItemBytes]) {
         }
         new_items.push(pb_item);
     }
-    let writing: Retained<NSArray<NSPasteboardItem>> = NSArray::from_retained_slice(&new_items);
+    let writing: Vec<_> = new_items
+        .iter()
+        .map(|item| ProtocolObject::from_ref(&**item))
+        .collect();
+    let writing: Retained<NSArray<ProtocolObject<dyn NSPasteboardWriting>>> =
+        NSArray::from_slice(&writing);
     let _ = pb.writeObjects(&writing);
 }
 
@@ -175,8 +181,6 @@ pub fn paste_with_restore(app: &AppHandle, text: &str) -> Result<(), PasteError>
         let pb = NSPasteboard::generalPasteboard();
         let saved = snapshot_pasteboard_bytes(&pb);
         let owner = VocaPasteboardOwner::new(mtm, &text_owned, render_tracker, injected_tracker);
-        let owner_proto: &ProtocolObject<dyn NSPasteboardTypeOwner> =
-            ProtocolObject::from_ref(&*owner);
 
         let transient = NSString::from_str("org.nspasteboard.TransientType");
         let concealed = NSString::from_str("org.nspasteboard.ConcealedType");
@@ -186,7 +190,7 @@ pub fn paste_with_restore(app: &AppHandle, text: &str) -> Result<(), PasteError>
         let declared_types: Retained<NSArray<NSString>> =
             NSArray::from_slice(&[string_type, &*transient, &*concealed, &*autogen]);
 
-        pb.declareTypes_owner(&declared_types, Some(owner_proto));
+        unsafe { pb.declareTypes_owner(&declared_types, Some(&*owner)) };
         let empty_data = NSData::new();
         pb.setData_forType(Some(&empty_data), &transient);
         pb.setData_forType(Some(&empty_data), &concealed);

@@ -358,7 +358,6 @@ pub fn setup_tray(app: &AppHandle, show_tray: bool) -> tauri::Result<()> {
 
     let mut tray_builder = TrayIconBuilder::with_id("voca-tray")
         .menu(&menu)
-        .icon(icon)
         .tooltip(&snap.status_text)
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
@@ -387,7 +386,16 @@ pub fn setup_tray(app: &AppHandle, show_tray: bool) -> tauri::Result<()> {
 
     #[cfg(target_os = "macos")]
     {
-        tray_builder = tray_builder.icon_as_template(matches!(snap.visual, TrayVisualState::Idle));
+        tray_builder = if matches!(snap.visual, TrayVisualState::Idle) {
+            tray_builder.icon_templated(icon)
+        } else {
+            tray_builder.icon(icon)
+        };
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        tray_builder = tray_builder.icon(icon);
     }
 
     let tray = tray_builder.build(app)?;
@@ -407,10 +415,17 @@ pub fn refresh_tray(app: &AppHandle, override_state: Option<TrayVisualState>) {
         }
         let _ = tray.set_tooltip(Some(&snap.status_text));
         let icon = Image::new_owned(snap.rgba_icon, 32, 32);
-        let _ = tray.set_icon(Some(icon));
         #[cfg(target_os = "macos")]
         {
-            let _ = tray.set_icon_as_template(matches!(snap.visual, TrayVisualState::Idle));
+            if matches!(snap.visual, TrayVisualState::Idle) {
+                let _ = tray.set_icon_templated(Some(icon));
+            } else {
+                let _ = tray.set_icon(Some(icon));
+            }
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = tray.set_icon(Some(icon));
         }
     });
 }

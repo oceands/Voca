@@ -18,5 +18,8 @@ Thumbs.db
 *.bin
 *.onnx
 *.gguf
+!src-tauri/resources/models/silero-vad-v6.2-F32.gguf
 *.nemo
 *.safetensors
+src-tauri/voca-updater.key
+src-tauri/voca-updater.key.pub
