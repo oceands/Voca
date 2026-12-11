@@ -8,6 +8,7 @@ pub const MAX_WAIT_MS: u64 = 8_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PasteError {
+    #[cfg(any(windows, test))]
     BlockedByAdmin(String),
     Failed(String),
 }
@@ -15,7 +16,9 @@ pub enum PasteError {
 impl fmt::Display for PasteError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            PasteError::BlockedByAdmin(msg) | PasteError::Failed(msg) => f.write_str(msg),
+            #[cfg(any(windows, test))]
+            PasteError::BlockedByAdmin(msg) => f.write_str(msg),
+            PasteError::Failed(msg) => f.write_str(msg),
         }
     }
 }

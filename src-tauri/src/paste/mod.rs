@@ -11,6 +11,7 @@ use tauri::AppHandle;
 
 pub use tx::PasteError;
 
+#[cfg(any(windows, test))]
 pub fn normalize_app_name(raw_name: &str) -> String {
     let tail = raw_name
         .rsplit(['\\', '/'])
