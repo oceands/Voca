@@ -57,7 +57,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     },
   },
   appearance: {
-    theme: 'obsidian',
+    theme: 'pearl',
     appLanguage: 'English',
   },
 };

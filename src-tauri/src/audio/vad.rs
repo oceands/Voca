@@ -90,6 +90,7 @@ impl VadEngine {
                 backend: Backend::Cpu,
                 device: None,
                 no_mmap: false,
+                metadata_only: false,
             };
             let model = Model::load_with(model_path, &opts)
                 .map_err(|e| format!("Failed to load Silero VAD GGUF: {e}"))?;

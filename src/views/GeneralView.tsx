@@ -42,6 +42,13 @@ export const GeneralView: React.FC = () => {
   const activeModel = getModelById(catalog, settings.selectedModelId) ?? catalog[0];
   const activeModelConfig =
     settings.modelConfigs[activeModel.id] ?? buildDefaultModelConfig(activeModel);
+  const canAutoDetectInputLanguage = activeModel.capabilities.languageDetection;
+  const effectiveInputLanguage =
+    activeModelConfig.inputLanguage === 'auto' && !canAutoDetectInputLanguage
+      ? settings.selectedLanguages.find((language) =>
+          activeModel.supportedLanguages.includes(language),
+        ) ?? activeModel.supportedLanguages[0] ?? 'auto'
+      : activeModelConfig.inputLanguage;
 
   const [langQuery, setLangQuery] = useState('');
   const [primaryLangOpen, setPrimaryLangOpen] = useState(false);
@@ -365,7 +372,11 @@ export const GeneralView: React.FC = () => {
 
         <SettingRow
           label="Primary spoken language"
-          description="Pin a language or let the model auto-detect."
+          description={
+            canAutoDetectInputLanguage
+              ? 'Choose a language or let the model auto-detect.'
+              : 'This model cannot auto-detect. Choose the language you are speaking.'
+          }
         >
           <div className="relative" ref={primaryLangRef}>
             <button
@@ -381,10 +392,10 @@ export const GeneralView: React.FC = () => {
               }}
             >
               <span className="truncate">
-                {activeModelConfig.inputLanguage === 'auto'
+                {effectiveInputLanguage === 'auto'
                   ? 'Auto-detect'
                   : (() => {
-                      const info = getLanguageMeta(activeModelConfig.inputLanguage);
+                      const info = getLanguageMeta(effectiveInputLanguage);
                       return `${info.name} (${info.nativeName})`;
                     })()}
               </span>
@@ -428,31 +439,33 @@ export const GeneralView: React.FC = () => {
                 </div>
 
                 <div className="max-h-60 overflow-y-auto p-1 flex flex-col gap-0.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      updateActiveModelConfig({ inputLanguage: 'auto' });
-                      setPrimaryLangOpen(false);
-                      setPrimaryLangQuery('');
-                    }}
-                    className="w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between text-xs text-left cursor-pointer hover:bg-[var(--voca-surface-subtle)]"
-                    style={{
-                      backgroundColor:
-                        activeModelConfig.inputLanguage === 'auto'
-                          ? 'var(--voca-teal-soft)'
-                          : 'transparent',
-                      color:
-                        activeModelConfig.inputLanguage === 'auto'
-                          ? 'var(--voca-teal-text)'
-                          : 'var(--voca-text)',
-                    }}
-                  >
-                    <span className="font-medium">Auto-detect</span>
-                    {activeModelConfig.inputLanguage === 'auto' && <Check size={12} />}
-                  </button>
+                  {canAutoDetectInputLanguage && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateActiveModelConfig({ inputLanguage: 'auto' });
+                        setPrimaryLangOpen(false);
+                        setPrimaryLangQuery('');
+                      }}
+                      className="w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between text-xs text-left cursor-pointer hover:bg-[var(--voca-surface-subtle)]"
+                      style={{
+                        backgroundColor:
+                          effectiveInputLanguage === 'auto'
+                            ? 'var(--voca-teal-soft)'
+                            : 'transparent',
+                        color:
+                          effectiveInputLanguage === 'auto'
+                            ? 'var(--voca-teal-text)'
+                            : 'var(--voca-text)',
+                      }}
+                    >
+                      <span className="font-medium">Auto-detect</span>
+                      {effectiveInputLanguage === 'auto' && <Check size={12} />}
+                    </button>
+                  )}
 
                   {filteredModelLanguages.map(({ code, meta }) => {
-                    const selected = activeModelConfig.inputLanguage === code;
+                    const selected = effectiveInputLanguage === code;
                     return (
                       <button
                         key={code}

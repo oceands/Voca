@@ -87,7 +87,7 @@ export function pickCuratedStarterModels(
 
   const out: CuratedChoice[] = [
     {
-      label: selectedLanguages.includes('ar') && recommended.id.includes('arabic')
+      label: selectedLanguages.includes('ar') && badges[recommended.id]?.includes('Best for Arabic')
         ? 'Best for Arabic'
         : 'Recommended',
       hint: 'Best balance of accuracy and speed for your setup',

@@ -9,9 +9,9 @@ import {
 } from './modelsCatalog';
 
 describe('modelsCatalog', () => {
-  it('loads unified offline catalog with 24 runtime-ready models including Cohere Arabic and new streaming models', () => {
+  it('loads unified offline catalog with 25 runtime-ready models including Cohere Arabic and new streaming models', () => {
     expect(FALLBACK_CATALOG_ROOT.schemaVersion).toBe(1);
-    expect(MODELS_CATALOG).toHaveLength(24);
+    expect(MODELS_CATALOG).toHaveLength(25);
 
     const arabic = MODELS_CATALOG.find((m) => m.id === 'cohere-transcribe-arabic-07-2026');
     expect(arabic).toBeDefined();
@@ -39,6 +39,13 @@ describe('modelsCatalog', () => {
     expect(cfg.livePreviewEnabled).toBe(true);
     expect(cfg.chunkLatencyMs).toBe(240);
     expect(cfg.inputLanguage).toBe('auto');
+
+    const arabicOnly = MODELS_CATALOG.find((m) => m.id === 'cohere-transcribe-arabic-07-2026')!;
+    expect(buildDefaultModelConfig(arabicOnly).inputLanguage).toBe('ar');
+
+    const cohere2 = MODELS_CATALOG.find((m) => m.id === 'cohere-transcribe-2.0')!;
+    expect(cohere2.capabilities.languageDetection).toBe(true);
+    expect(buildDefaultModelConfig(cohere2).inputLanguage).toBe('auto');
   });
 
   it('computes hardware-aware and language-aware dynamic badges', () => {
@@ -61,9 +68,9 @@ describe('modelsCatalog', () => {
     }
   });
 
-  it('highlights Cohere Transcribe Arabic when Arabic is selected', () => {
+  it('highlights Cohere Transcribe 2 when Arabic is selected', () => {
     const arabicBadges = computeDynamicBadges(FALLBACK_CATALOG_ROOT.models, ['ar'], 'gpu');
-    expect(arabicBadges['cohere-transcribe-arabic-07-2026']).toContain('Best for Arabic');
+    expect(arabicBadges['cohere-transcribe-2.0']).toContain('Best for Arabic');
   });
 
   it('provides fallback accuracy-derived scores for supported languages lacking explicit per-language scores', () => {

@@ -447,10 +447,23 @@ export const bridge = {
     }
     return {
       status: 'unconfigured',
-      currentVersion: '0.1.0',
+      currentVersion: '1.0.1',
       latestVersion: null,
       notes: null,
       message: 'Update check runs inside the Tauri desktop app.',
+    };
+  },
+
+  async installUpdate(): Promise<UpdateCheckResult> {
+    if (isTauriRuntime()) {
+      return commands.installUpdate();
+    }
+    return {
+      status: 'unconfigured',
+      currentVersion: '1.0.1',
+      latestVersion: null,
+      notes: null,
+      message: 'Installing updates runs inside the Voca desktop app.',
     };
   },
 

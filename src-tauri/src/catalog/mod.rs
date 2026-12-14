@@ -220,7 +220,7 @@ mod tests {
     fn catalog_schema_and_count_valid() {
         let root = catalog();
         assert_eq!(root.schema_version, 1);
-        assert_eq!(root.models.len(), 24);
+        assert_eq!(root.models.len(), 25);
         assert_eq!(root.vad.id, "silero-vad");
         assert!(root.models.iter().all(|m| m.runtime_ready));
         assert!(
@@ -278,6 +278,12 @@ mod tests {
             "cohere-transcribe-arabic-07-2026",
             "fr"
         ));
+
+        let cohere2 =
+            model_by_id("cohere-transcribe-2.0").expect("cohere-transcribe-2.0 must exist");
+        assert!(cohere2.capabilities.language_detection);
+        assert!(model_supports_language("cohere-transcribe-2.0", "ar"));
+        assert!(model_supports_language("cohere-transcribe-2.0", "en"));
     }
 
     #[test]

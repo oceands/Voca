@@ -1023,6 +1023,74 @@
       ]
     },
     {
+      "id": "cohere-transcribe-2.0",
+      "name": "Cohere Transcribe 2",
+      "description": "Cohere's latest offline speech model with automatic language detection across 14 languages, including Arabic.",
+      "repo": "handy-computer/cohere-transcribe-2.0-gguf",
+      "engine": "audio-llm",
+      "license": "Apache-2.0",
+      "runtimeReady": true,
+      "speed": 2,
+      "sizeLabel": "1.4 GB",
+      "sizeMb": 1405,
+      "supportedLanguages": [
+        "en",
+        "fr",
+        "de",
+        "it",
+        "es",
+        "pt",
+        "el",
+        "nl",
+        "pl",
+        "zh",
+        "ja",
+        "ko",
+        "vi",
+        "ar"
+      ],
+      "scores": {
+        "ar": 91,
+        "de": 97,
+        "el": 95,
+        "en": 97,
+        "es": 97,
+        "fr": 96,
+        "it": 98,
+        "ja": 97,
+        "ko": 96,
+        "nl": 96,
+        "pl": 96,
+        "pt": 96,
+        "vi": 96,
+        "zh": 92
+      },
+      "benchmarks": {
+        "accuracy": 96,
+        "speed": 68,
+        "multilingual": 92,
+        "efficiency": 55
+      },
+      "capabilities": {
+        "streaming": false,
+        "translate": false,
+        "languageDetection": true
+      },
+      "defaultParams": {
+        "computeDevice": "gpu",
+        "quantization": "Q4_K_M",
+        "wordTimestamps": false,
+        "smartPunctuation": true
+      },
+      "files": [
+        {
+          "name": "cohere-transcribe-2.0-Q4_K_M.gguf",
+          "url": "https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/resolve/c5ee570b152bafdede71a08da15a10526d889209/cohere-transcribe-2.0-Q4_K_M.gguf",
+          "sha256": "27ce7f9d9a69bf00353e8d69a17a4a79f070fad993a3e836ab76514589da8890"
+        }
+      ]
+    },
+    {
       "id": "cohere-transcribe",
       "name": "Cohere Transcribe",
       "description": "Enterprise-grade multilingual model strong across European and global languages.",

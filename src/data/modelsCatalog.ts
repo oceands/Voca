@@ -83,7 +83,9 @@ export function buildDefaultModelConfig(model: ModelSpec): ModelConfig {
   const dp = model.defaultParams;
   return {
     computeDevice: dp.computeDevice ?? 'auto',
-    inputLanguage: 'auto',
+    inputLanguage: model.capabilities.languageDetection
+      ? 'auto'
+      : model.supportedLanguages[0] ?? 'auto',
     translateToEnglish: false,
     livePreviewEnabled: Boolean(model.capabilities.streaming),
     chunkLatencyMs: dp.chunkLatencyMs ?? 240,
@@ -240,7 +242,9 @@ export function computeDynamicBadges(
 
   // 2. Best for Arabic when Arabic is among selected languages
   if (langs.some((l) => l.toLowerCase() === 'ar')) {
-    const arabicSpecial = pool.find((m) => m.id === 'cohere-transcribe-arabic-07-2026');
+    const arabicSpecial =
+      pool.find((m) => m.id === 'cohere-transcribe-2.0') ??
+      pool.find((m) => m.id === 'cohere-transcribe-arabic-07-2026');
     if (arabicSpecial) {
       pushBadge(arabicSpecial.id, 'Best for Arabic');
     }

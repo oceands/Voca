@@ -137,6 +137,9 @@ async requestMicrophonePermission() : Promise<Result<string, string>> {
 async checkForUpdates() : Promise<UpdateCheckResult> {
     return await TAURI_INVOKE("check_for_updates");
 },
+async installUpdate() : Promise<UpdateCheckResult> {
+    return await TAURI_INVOKE("install_update");
+},
 async listAudioDevices() : Promise<string[]> {
     return await TAURI_INVOKE("list_audio_devices");
 },

@@ -379,6 +379,85 @@ pub async fn check_for_updates(app: AppHandle) -> UpdateCheckResult {
     }
 }
 
+#[tauri::command]
+#[specta::specta]
+pub async fn install_update(app: AppHandle) -> UpdateCheckResult {
+    use tauri_plugin_updater::UpdaterExt;
+
+    let current_version = app.package_info().version.to_string();
+    let updater_cfg = app.config().plugins.0.get("updater");
+    let pubkey = updater_cfg
+        .and_then(|v| v.get("pubkey"))
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .unwrap_or("");
+    let endpoint_is_placeholder = updater_cfg
+        .and_then(|v| v.get("endpoints"))
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|u| u.as_str())
+                .all(|u| u.contains("/OWNER/"))
+        })
+        .unwrap_or(true);
+
+    if pubkey.is_empty() || endpoint_is_placeholder {
+        return UpdateCheckResult {
+            status: "unconfigured".to_string(),
+            current_version,
+            latest_version: None,
+            notes: None,
+            message:
+                "Auto-updater signing key or release repository is not configured in this build."
+                    .to_string(),
+        };
+    }
+
+    let updater = match app.updater() {
+        Ok(updater) => updater,
+        Err(err) => {
+            return UpdateCheckResult {
+                status: "error".to_string(),
+                current_version,
+                latest_version: None,
+                notes: None,
+                message: format!("Updater initialization error: {err}"),
+            };
+        }
+    };
+
+    match updater.check().await {
+        Ok(Some(update)) => {
+            let latest_version = update.version.clone();
+            let notes = update.body.clone();
+            match update.download_and_install(|_, _| {}, || {}).await {
+                Ok(()) => app.restart(),
+                Err(err) => UpdateCheckResult {
+                    status: "error".to_string(),
+                    current_version,
+                    latest_version: Some(latest_version),
+                    notes,
+                    message: format!("Could not download or install the update: {err}"),
+                },
+            }
+        }
+        Ok(None) => UpdateCheckResult {
+            status: "upToDate".to_string(),
+            current_version: current_version.clone(),
+            latest_version: None,
+            notes: None,
+            message: format!("You're already on the latest version (v{current_version})."),
+        },
+        Err(err) => UpdateCheckResult {
+            status: "error".to_string(),
+            current_version,
+            latest_version: None,
+            notes: None,
+            message: format!("Could not reach update feed: {err}"),
+        },
+    }
+}
+
 pub(crate) fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
     use tauri_specta::{collect_commands, collect_events, Builder};
 
@@ -406,6 +485,7 @@ pub(crate) fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             open_accessibility_settings,
             request_microphone_permission,
             check_for_updates,
+            install_update,
             audio::list_audio_devices,
             audio::start_recording,
             audio::stop_and_transcribe,

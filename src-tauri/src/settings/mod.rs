@@ -104,7 +104,7 @@ fn default_audio_feedback_volume() -> f32 {
 }
 
 fn default_theme() -> String {
-    "obsidian".to_string()
+    "pearl".to_string()
 }
 
 fn default_app_language() -> String {

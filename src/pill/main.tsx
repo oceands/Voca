@@ -12,7 +12,7 @@ const StandalonePill: React.FC = () => {
     committed: '',
     tentative: '',
   });
-  const [theme, setTheme] = useState<ThemeMode>('obsidian');
+  const [theme, setTheme] = useState<ThemeMode>('pearl');
   const [shortcut, setShortcut] = useState<string>('Ctrl+Shift+Space');
   const [overlayPosition, setOverlayPosition] = useState<OverlayPosition>('bottom-center');
   const lastSizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });

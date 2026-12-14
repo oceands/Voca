@@ -358,6 +358,7 @@ pub fn run_worker(cpu_only: bool) -> i32 {
                         backend: req_backend,
                         device: chosen_device,
                         no_mmap: false,
+                        metadata_only: false,
                     };
 
                     match Model::load_with(&path, &load_opts) {
